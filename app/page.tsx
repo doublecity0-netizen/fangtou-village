@@ -6,7 +6,7 @@ type Resource = "food" | "people" | "hope";
 type Stats = Record<Resource, number>;
 type Stance = "submit" | "kind" | "resist";
 type RouteFlag = "helpedChild" | "shelteredFugitive" | "shelteredGirl";
-type NextStep = "next" | "collective" | "sacrifice" | "obedient" | "solidarity" | "returned" | "collapse" | "village";
+type NextStep = "next" | "collective" | "sacrifice" | "obedient" | "solidarity" | "returned" | "collapse" | "hatchet" | "village";
 
 type Choice = {
   text: string;
@@ -33,6 +33,14 @@ type PendingConsequence = {
   next: NextStep;
   item?: string;
   peopleEvent?: string;
+  specialEvents?: SpecialEvent[];
+};
+
+type SpecialEvent = {
+  kind: "grain" | "song" | "collusion" | "solidarity";
+  title: string;
+  text: string;
+  delta: Partial<Stats>;
 };
 
 type MemberStatus = "在家" | "死亡" | "失踪" | "被捕" | "重伤" | "离家";
@@ -313,11 +321,13 @@ export default function Home() {
   const [scores, setScores] = useState<Record<Stance, number>>({ submit: 0, kind: 0, resist: 0 });
   const [log, setLog] = useState<string[]>([]);
   const [pending, setPending] = useState<PendingConsequence | null>(null);
-  const [ending, setEnding] = useState<"obedient" | "solidarity" | "collapse" | "returned">("obedient");
+  const [ending, setEnding] = useState<"obedient" | "solidarity" | "collapse" | "returned" | "hatchet">("obedient");
   const [armyArrived, setArmyArrived] = useState(false);
   const [villageNote, setVillageNote] = useState("探子说官兵一个月后才到。你本以为还有时间。");
   const [householdOpen, setHouseholdOpen] = useState(false);
   const [memberRecords, setMemberRecords] = useState<MemberRecord[]>(initialHousehold);
+  const [aidUsed, setAidUsed] = useState({ grain: false, song: false, collusion: false });
+  const [leaderPrompt, setLeaderPrompt] = useState(false);
 
   const activeQuestions = phase === "ordinary" ? questions : collectiveQuestions;
   const rawQuestion = activeQuestions[index];
@@ -341,6 +351,8 @@ export default function Home() {
     setVillageNote("探子说官兵一个月后才到。你本以为还有时间。");
     setHouseholdOpen(false);
     setMemberRecords(initialHousehold());
+    setAidUsed({ grain: false, song: false, collusion: false });
+    setLeaderPrompt(false);
     setScreen(startImmediately ? "test" : "intro");
   };
 
@@ -397,12 +409,69 @@ export default function Home() {
     return peopleEvent;
   };
 
+  const resolveRouteAid = (baseStats: Stats, nextFlags: typeof flags, nextScores: typeof scores) => {
+    const rescued = { ...baseStats };
+    const nextAid = { ...aidUsed };
+    const events: SpecialEvent[] = [];
+
+    if (rescued.people <= 0) return { stats: rescued, events };
+
+    if (phase === "ordinary" && nextScores.submit >= 3 && !nextAid.collusion) {
+      const delta = { food: 8, hope: 18 };
+      rescued.food += delta.food;
+      rescued.hope += delta.hope;
+      nextAid.collusion = true;
+      events.push({
+        kind: "collusion",
+        title: "狼狈为奸",
+        text: "里正忽然来叫你帮忙。你替差役指出邻居藏粮的墙，亲手撬开那扇门。邻居愤怒地看着你，里正却拍着你的肩，把搜出的粮分了一袋给你。你第一次觉得，顺从原来也能换来安心。",
+        delta,
+      });
+    }
+
+    if (rescued.food <= 0 && nextFlags.helpedChild && !nextAid.grain) {
+      const delta = { food: 4 };
+      rescued.food += delta.food;
+      nextAid.grain = true;
+      events.push({
+        kind: "grain",
+        title: "门外的一碗粮",
+        text: "天亮时，门槛外多了一只缺口的碗，里面装着谁家都舍不得拿出的细粮。雪地里没有脚印。你不知道是谁放的，只知道曾经有人记得你开过门。",
+        delta,
+      });
+    }
+
+    if (rescued.hope <= 0 && nextFlags.shelteredGirl && !nextAid.song) {
+      const delta = { hope: 4 };
+      rescued.hope += delta.hope;
+      nextAid.song = true;
+      events.push({
+        kind: "song",
+        title: "小女孩开始唱歌",
+        text: "屋里已经没人说话。被你收留的小女孩忽然唱起母亲教她的童谣，声音很轻，却让每个人都想起自己还活着。歌唱完时，灶火仍是冷的，但有人重新站了起来。",
+        delta,
+      });
+    }
+
+    setAidUsed(nextAid);
+    setStats(rescued);
+    return { stats: rescued, events };
+  };
+
   const decideNext = (nextStats: Stats, nextFlags: typeof flags, nextScores: typeof scores): NextStep => {
-    if (Object.values(nextStats).some((value) => value <= 0)) return "collapse";
+    if (nextStats.people <= 0) return "hatchet";
+    if (nextStats.food <= 0 || nextStats.hope <= 0) return "collapse";
     if (phase === "ordinary" && index === questions.length - 1) {
-      const allIn = nextScores.resist >= 7 && nextFlags.helpedChild && nextFlags.shelteredFugitive;
+      const allIn = nextScores.resist >= 5
+        && nextFlags.helpedChild
+        && nextFlags.shelteredGirl
+        && nextFlags.shelteredFugitive;
       if (allIn) return "sacrifice";
-      if (nextFlags.helpedChild && nextFlags.shelteredFugitive) return "collective";
+      const helpedWithoutRebellion = nextScores.kind >= 5
+        && nextFlags.helpedChild
+        && nextFlags.shelteredGirl
+        && !nextFlags.shelteredFugitive;
+      if (helpedWithoutRebellion) return "collective";
       return "obedient";
     }
     if (phase === "collective" && index === collectiveQuestions.length - 1) return "solidarity";
@@ -410,7 +479,7 @@ export default function Home() {
   };
 
   const choose = (choice: Choice) => {
-    const nextStats = applyStats(choice.delta);
+    const rawStats = applyStats(choice.delta);
     const peopleEvent = recordPeopleCost(choice.delta, choice.outcome, question?.title ?? "这次选择");
     const nextFlags = { ...flags };
     if (choice.flag) nextFlags[choice.flag] = true;
@@ -418,13 +487,33 @@ export default function Home() {
     const nextScores = { ...scores, [choice.stance]: scores[choice.stance] + 1 };
     setScores(nextScores);
     setLog((old) => [...old.slice(-5), choice.text]);
+    const aided = resolveRouteAid(rawStats, nextFlags, nextScores);
+    let next = decideNext(aided.stats, nextFlags, nextScores);
+    const specialEvents = [...aided.events];
+
+    if (next === "collective") {
+      const delta = { food: 5, people: 2, hope: 5 };
+      setStats({
+        food: aided.stats.food + delta.food,
+        people: aided.stats.people + delta.people,
+        hope: aided.stats.hope + delta.hope,
+      });
+      specialEvents.push({
+        kind: "solidarity",
+        title: "你帮助过的人回来了",
+        text: "你没有烧账册，也没有拿到任何暗号。可你送过粮、留过门、收留过无处可去的人。除夕之后，他们带着锅、柴、种子和能出力的手重新站在你家门前：这一次，轮到大家帮助你。",
+        delta,
+      });
+    }
+
     setPending({
       title: question?.title ?? "选择的后果",
       outcome: choice.outcome,
       delta: choice.delta,
-      next: decideNext(nextStats, nextFlags, nextScores),
+      next,
       item: choice.item,
       peopleEvent,
+      specialEvents,
     });
     setScreen("consequence");
   };
@@ -434,6 +523,10 @@ export default function Home() {
     switch (pending.next) {
       case "collapse":
         setEnding("collapse");
+        setScreen("ending");
+        break;
+      case "hatchet":
+        setEnding("hatchet");
         setScreen("ending");
         break;
       case "collective":
@@ -457,6 +550,7 @@ export default function Home() {
         setScreen("ending");
         break;
       case "village":
+        setLeaderPrompt(true);
         setScreen("village");
         break;
       default:
@@ -467,20 +561,42 @@ export default function Home() {
   };
 
   const chooseSacrifice = (choice: Choice, choiceIndex: number) => {
-    const nextStats = applyStats(choice.delta);
+    const rawStats = applyStats(choice.delta);
     const peopleEvent = recordPeopleCost(choice.delta, choice.outcome, "案板前的选择");
-    const next: NextStep = Object.values(nextStats).some((value) => value <= 0)
-      ? "collapse"
-      : choiceIndex === 0 ? "returned" : choiceIndex === 2 ? "village" : "solidarity";
-    setPending({ title: "他把自己摆上案板", outcome: choice.outcome, delta: choice.delta, next, peopleEvent });
+    const aided = resolveRouteAid(rawStats, flags, scores);
+    const next: NextStep = aided.stats.people <= 0
+      ? "hatchet"
+      : aided.stats.food <= 0 || aided.stats.hope <= 0
+        ? "collapse"
+        : choiceIndex === 0 ? "returned" : choiceIndex === 2 ? "village" : "solidarity";
+    setPending({
+      title: "他把自己摆上案板",
+      outcome: choice.outcome,
+      delta: choice.delta,
+      next,
+      peopleEvent,
+      specialEvents: aided.events,
+    });
     setScreen("consequence");
   };
 
   const prepareVillage = (actionIndex: number) => {
     const action = villageActions[actionIndex];
-    applyStats(action.delta);
+    const rawStats = applyStats(action.delta);
     const peopleEvent = recordPeopleCost(action.delta, action.result, action.label);
-    setVillageNote(`${action.result}${peopleEvent ? ` ${peopleEvent}` : ""} 不知什么原因，原定一个月的路程只剩三天；而第三天，就是今天。`);
+    const aided = resolveRouteAid(rawStats, flags, scores);
+    if (aided.stats.people <= 0) {
+      setEnding("hatchet");
+      setScreen("ending");
+      return;
+    }
+    if (aided.stats.food <= 0 || aided.stats.hope <= 0) {
+      setEnding("collapse");
+      setScreen("ending");
+      return;
+    }
+    const aidText = aided.events.map((event) => `${event.title}：${event.text}`).join(" ");
+    setVillageNote(`${action.result}${peopleEvent ? ` ${peopleEvent}` : ""}${aidText ? ` ${aidText}` : ""} 不知什么原因，原定一个月的路程只剩三天；而第三天，就是今天。`);
     setArmyArrived(true);
   };
 
@@ -628,6 +744,14 @@ export default function Home() {
               <button type="button" onClick={() => setHouseholdOpen(true)}>打开家底查看</button>
             </div>
           )}
+          {pending.specialEvents?.map((event) => (
+            <div className={`route-event route-event-${event.kind}`} role="status" key={event.title}>
+              <span>特殊事件</span>
+              <h2>{event.title}</h2>
+              <p>{event.text}</p>
+              <CostMarks delta={event.delta} result />
+            </div>
+          ))}
           {pending.item && (
             <div className="item-acquired" role="status">
               <span className="item-glint">获得道具</span>
@@ -663,7 +787,7 @@ export default function Home() {
 
       {screen === "ending" && (
         <section className={`ending panel ending-${ending}`}>
-          <p className="kicker">{ending === "collapse" ? "严冬没有等你回答完" : "你的测试已经结束"}</p>
+          <p className="kicker">{ending === "collapse" || ending === "hatchet" ? "严冬没有等你回答完" : "你的测试已经结束"}</p>
           {ending === "obedient" && <>
             <h1>称号：<em>顺民</em></h1>
             <p className="ending-copy">你很懂得什么该听见，什么该忘记；什么门该关上，什么头该低下。县里的档案会夸你“安分”，因为死人通常也很安分。</p>
@@ -677,6 +801,11 @@ export default function Home() {
           {ending === "collapse" && <>
             <h1>称号：<em>无米之炊</em></h1>
             <p className="ending-copy">一种资源归零时，剩下的道理都成了奢侈品。你并非选错了一道题，只是没有撑到看见题目是谁出的。</p>
+          </>}
+          {ending === "hatchet" && <>
+            <h1>称号：<em>最后一口</em></h1>
+            <p className="ending-copy">屋里已经没有别人了。你叫了一遍每个人的名字，没有人回答。灶边没有粮，门外没有脚印，连小女孩的歌也停了。</p>
+            <blockquote>你慢慢看向墙边那把劈柴的刀。游戏结束。</blockquote>
           </>}
           {ending === "returned" && <>
             <h1>称号：<em>归顺者</em></h1>
@@ -692,6 +821,15 @@ export default function Home() {
 
       {screen === "village" && (
         <section className="village war-room">
+          {leaderPrompt && (
+            <div className="leader-oath" role="dialog" aria-modal="true" aria-label="成为方头村的意志">
+              <span>第三条线 · 领导者</span>
+              <h2>您成为了方头村的意志</h2>
+              <p>人群里不知是谁先喊了一声，随后每个人都跟着重复：</p>
+              <blockquote>“我们都是方头人。”</blockquote>
+              <button type="button" onClick={() => setLeaderPrompt(false)}>接过方头村</button>
+            </div>
+          )}
           <div className="village-heading">
             <div><p className="eyebrow">方头村 · 备战</p><h1>{armyArrived ? "官兵已经到了。" : "所有人都在等你下令。"}</h1></div>
             <div className={`countdown ${armyArrived ? "arrived" : ""}`}><span>官兵抵达</span><strong>{armyArrived ? "今日" : "三日后"}</strong></div>
