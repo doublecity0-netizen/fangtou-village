@@ -448,7 +448,15 @@ export default function Home() {
   const generateCharacter = () => {
     if (rolePhase !== "hidden") return;
     setRolePhase("rolling");
-    window.setTimeout(() => setRolePhase("revealed"), 900);
+    const startedAt = Date.now();
+    const portrait = new Image();
+    const revealWhenReady = () => {
+      const remainingShuffleTime = Math.max(0, 700 - (Date.now() - startedAt));
+      window.setTimeout(() => setRolePhase("revealed"), remainingShuffleTime);
+    };
+    portrait.onload = revealWhenReady;
+    portrait.onerror = revealWhenReady;
+    portrait.src = `${import.meta.env.BASE_URL}tong-rui-ancient.webp`;
   };
 
   const applyStats = (delta: Partial<Stats>) => {
@@ -814,7 +822,7 @@ export default function Home() {
                 <>
                   {/* Vite serves this project-local portrait directly; Next Image is not used by this build. */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`${import.meta.env.BASE_URL}tong-rui-ancient.png`} alt="身穿古代粗布衣的童睿" />
+                  <img src={`${import.meta.env.BASE_URL}tong-rui-ancient.webp`} alt="身穿古代粗布衣的童睿" decoding="async" />
                   <small>童睿 · 方头村户主</small>
                 </>
               )}
