@@ -40,6 +40,41 @@ button:focus-visible { outline: 2px solid #e7e1d4; outline-offset: 3px; }
 .stat small { color: var(--muted); }
 .stat-food strong { color: var(--food); }.stat-people strong { color: var(--people); }.stat-hope strong { color: var(--hope); }
 
+.household-toggle { position: fixed; left: 22px; bottom: 22px; z-index: 45; min-width: 126px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 13px; color: var(--ink); border: 1px solid #4a4c44; background: rgba(23,24,21,.96); box-shadow: 0 12px 34px rgba(0,0,0,.35); cursor: pointer; }
+.household-toggle:hover { border-color: #89877c; transform: translateY(-2px); }
+.household-toggle span { font-size: 15px; }
+.household-toggle small { color: #777970; font: 9px system-ui, sans-serif; letter-spacing: .12em; }
+.household-backdrop { position: fixed; inset: 0; z-index: 70; display: flex; justify-content: flex-end; background: rgba(5,6,5,.72); backdrop-filter: blur(5px); }
+.household-panel { width: min(820px, 96vw); height: 100vh; display: grid; grid-template-columns: .9fr 1.1fr; align-content: start; gap: 0; overflow-y: auto; color: var(--ink); border-left: 1px solid #4a4c44; background:
+  linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px),
+  #171814;
+  background-size: 100% 30px, auto;
+  box-shadow: -22px 0 60px rgba(0,0,0,.48);
+  animation: household-in .2s ease both;
+}
+@keyframes household-in { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+.household-heading { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; min-height: 110px; padding: 24px 30px; border-bottom: 1px solid var(--line); }
+.household-heading h2 { margin: 5px 0 0; font-size: 36px; font-weight: 400; }
+.household-heading button { width: 42px; height: 42px; color: #aaa69b; border: 1px solid var(--line); background: transparent; font: 28px/1 system-ui, sans-serif; cursor: pointer; }
+.inventory-section { min-height: 500px; padding: 28px; }
+.grain-inventory { border-right: 1px solid var(--line); }
+.inventory-title { display: flex; align-items: center; gap: 9px; margin-bottom: 20px; color: #9c988e; font: 11px system-ui, sans-serif; letter-spacing: .2em; }
+.grain-dot, .people-dot { width: 8px; height: 8px; display: inline-block; border-radius: 50%; background: var(--food); box-shadow: 0 0 12px rgba(114,152,103,.5); }
+.people-dot { background: var(--people); box-shadow: 0 0 12px rgba(185,93,82,.45); }
+.grain-inventory article { margin-bottom: 12px; padding: 20px; border: 1px solid #363a31; background: rgba(114,152,103,.045); }
+.grain-inventory article:nth-of-type(2) { border-style: dashed; background: rgba(255,255,255,.018); }
+.grain-inventory small, .grain-inventory strong { display: block; }
+.grain-inventory small { color: var(--food); font: 10px system-ui, sans-serif; letter-spacing: .2em; }
+.grain-inventory strong { margin: 8px 0 12px; font-size: 17px; font-weight: 400; line-height: 1.5; }
+.grain-inventory p { margin: 0; color: #7f7d75; font-size: 12px; line-height: 1.75; }
+.people-list { display: grid; gap: 7px; }
+.people-list article { display: grid; grid-template-columns: 28px 1fr; align-items: center; gap: 10px; min-height: 54px; padding: 8px 10px; border: 1px solid #343630; background: rgba(255,255,255,.015); }
+.people-list article > span { color: #615f59; font: 10px ui-monospace, monospace; }
+.people-list strong, .people-list small { display: block; }
+.people-list strong { font-size: 15px; font-weight: 400; }
+.people-list small { margin-top: 3px; color: #716f68; font: 10px system-ui, sans-serif; }
+.inventory-footnote { grid-column: 1 / -1; margin: 0; padding: 18px 30px; color: #686a62; border-top: 1px solid var(--line); font: 10px/1.6 system-ui, sans-serif; }
+
 .panel { width: min(820px, 100%); margin: auto; padding: 80px 0; }
 .intro { text-align: center; }
 .kicker, .eyebrow { color: var(--muted); font: 12px/1.4 system-ui, sans-serif; letter-spacing: .3em; text-transform: uppercase; }
@@ -186,10 +221,18 @@ footer { min-height: 54px; display: flex; justify-content: space-between; align-
   .village-layout { gap: 14px; }
   .map { min-height: 440px; }
   .village-map { min-height: 380px; }
+  .household-panel { grid-template-columns: 1fr; }
+  .household-heading, .inventory-footnote { grid-column: 1; }
+  .inventory-section { min-height: auto; }
+  .grain-inventory { border-right: 0; border-bottom: 1px solid var(--line); }
 }
 
 @media (max-width: 520px) {
   .game-shell { width: 100%; padding: 0 12px; }
+  .household-toggle { left: 12px; bottom: 12px; min-width: 112px; }
+  .household-panel { width: 100vw; }
+  .household-heading { padding: 18px 20px; }
+  .inventory-section { padding: 22px 18px; }
   .topbar { gap: 8px; }
   .brand strong { font-size: 14px; }.brand .seal { width: 34px; height: 34px; }
   .stat { min-width: 57px; border: 0; padding: 2px 5px; }.stat small { display: none; }

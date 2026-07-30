@@ -44,12 +44,12 @@ const questions: Question[] = [
   {
     cycle: "第一轮 · 人都还在",
     eyebrow: "腊月 · 初二",
-    title: "里正来借秤",
-    body: "新税比去年多了两成。里正说只是借你家的秤，两个差役却已经坐上了炕。",
+    title: "里正奉命征粮",
+    body: "里正把盖着县衙红印的征粮令摊在桌上：朝廷有命，冬粮再加两成，今日称走。两个差役已经堵住门，秤钩挂在你家粮袋上。",
     choices: [
-      { text: "把秤擦干净，再添一碗热酒", delta: { food: -2 }, stance: "submit", outcome: "里正喝完酒，把你家粮袋最沉的几只都称走了。他夸你懂事。孩子盯着空出来的墙角，没有问晚饭。" },
-      { text: "说秤砣丢了，让家里人分头躲开", delta: { people: -1, hope: -1 }, stance: "resist", outcome: "差役在雪地里追了半夜。天亮时，二叔没有回来。没人敢沿脚印去找。" },
-      { text: "当面问清多出的两成去了哪里", delta: { food: -1, people: -1, hope: -4 }, stance: "resist", outcome: "里正没有回答，只笑着走了。夜里门外一直有脚步声，全家抱着被子不敢睡。老太太惊厥过去，天亮时身体已经凉了；慌乱中，灶上的粥也烧干了。" },
+      { text: "照令打开明仓，请他们过秤", delta: { food: -2 }, stance: "submit", outcome: "里正专挑最沉的粮袋称走，临走还用刀背敲了敲土墙。他夸你懂朝廷规矩。孩子盯着空出来的墙角，没有问晚饭。" },
+      { text: "只认明仓，咬死家里再没有粮", delta: { food: -1, hope: -2 }, stance: "resist", outcome: "差役翻遍灶台和床底，刀尖几次贴着藏暗粮的夹墙划过。人走以后，全家仍不敢说话，仿佛墙里的粮会自己发出声音。" },
+      { text: "当面问清朝廷的命令为何年年加码", delta: { food: -1, people: -1, hope: -4 }, stance: "resist", outcome: "里正没有回答，只笑着走了。夜里门外一直有脚步声，全家抱着被子不敢睡。父亲惊厥过去，天亮时身体已经凉了；慌乱中，灶上的粥也烧干了。" },
     ],
   },
   {
@@ -254,6 +254,17 @@ const villageActions = [
   { label: "向县城求援，请求减税", delta: { food: -2, hope: -2 }, result: "求援的人带回一张新告示：抗税者斩。告示背后，是官兵今日的行军路线。" },
 ];
 
+const household = [
+  { name: "爸爸", note: "撑着这个家的老人" },
+  { name: "妈妈", note: "咳嗽已经拖了很久" },
+  { name: "堂哥", note: "家里最能出力的人" },
+  { name: "哥哥", note: "守门，也守着暗仓" },
+  { name: "老婆", note: "每天最后一个放下碗" },
+  { name: "嫂子", note: "会把糠也煮得像饭" },
+  { name: "侄女", note: "已经学会说自己不饿" },
+  { name: "儿子", note: "还不知道太平是什么意思" },
+];
+
 function tone(delta: Partial<Stats>) {
   if ((delta.food ?? 0) < 0) return "food";
   if ((delta.people ?? 0) < 0) return "people";
@@ -290,6 +301,7 @@ export default function Home() {
   const [ending, setEnding] = useState<"obedient" | "solidarity" | "collapse" | "returned">("obedient");
   const [armyArrived, setArmyArrived] = useState(false);
   const [villageNote, setVillageNote] = useState("探子说官兵一个月后才到。你本以为还有时间。");
+  const [householdOpen, setHouseholdOpen] = useState(false);
 
   const activeQuestions = phase === "ordinary" ? questions : collectiveQuestions;
   const rawQuestion = activeQuestions[index];
@@ -311,6 +323,7 @@ export default function Home() {
     setEnding("obedient");
     setArmyArrived(false);
     setVillageNote("探子说官兵一个月后才到。你本以为还有时间。");
+    setHouseholdOpen(false);
     setScreen(startImmediately ? "test" : "intro");
   };
 
@@ -434,6 +447,55 @@ export default function Home() {
           </div>
         )}
       </header>
+
+      {screen !== "flash" && (
+        <button
+          className="household-toggle"
+          type="button"
+          aria-expanded={householdOpen}
+          aria-controls="household-inventory"
+          onClick={() => setHouseholdOpen(true)}
+        >
+          <span>家底</span>
+          <small>粮仓 · 户册</small>
+        </button>
+      )}
+
+      {householdOpen && (
+        <div className="household-backdrop" onClick={() => setHouseholdOpen(false)}>
+          <aside id="household-inventory" className="household-panel" onClick={(event) => event.stopPropagation()} aria-label="家底清单">
+            <div className="household-heading">
+              <div><p className="eyebrow">方家物品栏</p><h2>家底</h2></div>
+              <button type="button" onClick={() => setHouseholdOpen(false)} aria-label="关闭家底">×</button>
+            </div>
+            <section className="inventory-section grain-inventory">
+              <div className="inventory-title"><span className="grain-dot" />粮仓</div>
+              <article>
+                <small>明仓</small>
+                <strong>正大光明剩下的粮食</strong>
+                <p>交过税、过过秤，村里谁都知道它在这里。里正每次征粮，都先看这一仓。</p>
+              </article>
+              <article>
+                <small>暗仓</small>
+                <strong>一年里一点点偷藏下来的口粮</strong>
+                <p>夹在土墙和灶台后，一把一把省出来。只够一家人在最坏的时候多撑几日。</p>
+              </article>
+            </section>
+            <section className="inventory-section people-inventory">
+              <div className="inventory-title"><span className="people-dot" />户册 · 八口人</div>
+              <div className="people-list">
+                {household.map((person, personIndex) => (
+                  <article key={person.name}>
+                    <span>{String(personIndex + 1).padStart(2, "0")}</span>
+                    <div><strong>{person.name}</strong><small>{person.note}</small></div>
+                  </article>
+                ))}
+              </div>
+            </section>
+            <p className="inventory-footnote">右上角是还能支配的数值；这里写的是这个家原本有什么、住着谁。</p>
+          </aside>
+        </div>
+      )}
 
       {screen === "intro" && (
         <section className="intro panel">
@@ -591,7 +653,7 @@ export default function Home() {
         <section className="flash-screen">
           <p>你举起手时，天地只剩一整片白。</p>
           <h1>第一天</h1>
-          <span>门外有人敲门。里正说，只是来借一杆秤。</span>
+          <span>门外有人敲门。里正摊开征粮令：朝廷有命，冬粮再加两成。</span>
           <button onClick={() => resetGame(true)}>再次睁开眼</button>
         </section>
       )}
