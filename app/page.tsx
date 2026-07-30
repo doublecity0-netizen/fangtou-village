@@ -90,6 +90,8 @@ const characters: Record<CharacterId, {
   role: string;
   portrait: string;
   description: string;
+  story: string;
+  abilityName: string;
   perk: string;
   initial: Stats;
   meat: number;
@@ -100,6 +102,8 @@ const characters: Record<CharacterId, {
     role: "方家户主",
     portrait: "tong-rui-ancient.webp",
     description: "八口之家都在等他做决定。",
+    story: "童睿从没当过英雄。他会藏粮、记人情，也会在每次敲门声里先数一遍家里还有几口人。灾年让他明白：有些决定错一次就够了——如果命肯再给一次机会。",
+    abilityName: "命数回环",
     perk: "命数回环：资源耗尽时可以重生一次。",
     initial: { food: 16, people: 8, hope: 11 },
     meat: 0,
@@ -110,6 +114,8 @@ const characters: Record<CharacterId, {
     role: "方头村猎户",
     portrait: "ouyang-chengping.webp",
     description: "六口人，两只猎犬，靠山吃山。",
+    story: "欧阳承平在北山长大，认得雪地里每一种脚印。灾年封山后，他把最后十块肉挂在梁上，也把两只猎犬当成家人。别人害怕山林，他害怕的是有一天再也没有人敢进山。",
+    abilityName: "猎户家底",
     perk: "猎户家底：自带十块肉，肉会优先代替粮食消耗。",
     initial: { food: 11, people: 6, hope: 12 },
     meat: 10,
@@ -120,6 +126,8 @@ const characters: Record<CharacterId, {
     role: "逃荒来的账房女",
     portrait: "yuan-doudou.webp",
     description: "她知道钱在太平年和灾年分别值什么。",
+    story: "袁豆豆曾替县城粮铺记账，亲眼看着同一斗米在七天里换了七个价钱。逃到方头村后，她袖中只剩几枚钱，却仍相信账目能让散乱的人活得更久。山里的符水，则会让她重新理解什么才算财富。",
+    abilityName: "碎银傍身",
     perk: "碎银傍身：可以花钱向里正换粮。",
     initial: { food: 12, people: 7, hope: 13 },
     meat: 0,
@@ -626,6 +634,7 @@ export default function Home() {
   const [doudouUnlocked, setDoudouUnlocked] = useState(() => typeof window !== "undefined" && window.localStorage.getItem("fangtou-army-defeated") === "yes");
   const [unlockPassword, setUnlockPassword] = useState("");
   const [unlockMessage, setUnlockMessage] = useState("");
+  const [revealedCharacter, setRevealedCharacter] = useState<CharacterId | null>(null);
 
   const character = characters[selectedCharacter];
   const ordinaryQuestions = questions
@@ -672,6 +681,7 @@ export default function Home() {
     setMemberRecords(initialHousehold(nextCharacter));
     setAidUsed({ grain: false, song: false, collusion: false });
     setLeaderPrompt(false);
+    setRevealedCharacter(null);
     setScreen(startImmediately ? "test" : "intro");
   };
 
@@ -1253,25 +1263,27 @@ export default function Home() {
             {(Object.keys(characters) as CharacterId[]).map((id) => {
               const profile = characters[id];
               const unlocked = id === "tongrui" || (id === "ouyang" ? ouyangUnlocked : doudouUnlocked);
+              const revealed = revealedCharacter === id && unlocked;
               return (
-                <article className={`character-card ${unlocked ? "is-unlocked" : "is-locked"}`} key={id}>
+                <article className={`character-card ${unlocked ? "is-unlocked" : "is-locked"} ${revealed ? "is-revealed" : ""}`} key={id}>
                   <div className="character-image">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={`${import.meta.env.BASE_URL}${profile.portrait}`} alt="待选择角色的剪影" decoding="async" />
+                    <img src={`${import.meta.env.BASE_URL}${profile.portrait}`} alt={revealed ? `${profile.name}的角色照片` : "待选择角色的剪影"} decoding="async" />
+                    {revealed && <div className="character-reveal-name"><small>{profile.role}</small><strong>{profile.name}</strong></div>}
                     {!unlocked && <div className="character-lock"><strong>锁</strong><span>{id === "ouyang" ? "需要暗号" : "需要通关"}</span></div>}
                   </div>
                   <div className="character-card-copy">
-                    <span>{unlocked ? "户册已开放" : "户册被封住"}</span>
-                    <h2>{id === "tongrui" ? "角色一" : id === "ouyang" ? "角色二" : "角色三"}</h2>
-                    <p>{unlocked ? "选择以后，户册才会揭开。" : id === "ouyang" ? "知道方头村最后那句话的人，才能打开这张户册。" : "只有真正击败官兵，封条才会自行脱落。"}</p>
+                    <span>{revealed ? profile.role : unlocked ? "户册已开放" : "户册被封住"}</span>
+                    <h2>{revealed ? profile.name : id === "tongrui" ? "角色一" : id === "ouyang" ? "角色二" : "角色三"}</h2>
+                    <p>{revealed ? profile.description : unlocked ? "点亮轮廓，查看此人的户册。" : id === "ouyang" ? "知道方头村最后那句话的人，才能打开这张户册。" : "只有真正击败官兵，封条才会自行脱落。"}</p>
                     {id === "ouyang" && !unlocked ? (
                       <div className="unlock-form">
                         <input value={unlockPassword} onChange={(event) => setUnlockPassword(event.target.value)} placeholder="输入解锁密码" aria-label="欧阳承平解锁密码" />
                         <button type="button" onClick={unlockOuyang}>核对暗号</button>
                       </div>
                     ) : (
-                      <button type="button" disabled={!unlocked} onClick={() => beginCharacter(id)}>
-                        {unlocked ? "选择这个轮廓" : "尚未解锁"}
+                      <button type="button" disabled={!unlocked} onClick={() => revealed ? beginCharacter(id) : setRevealedCharacter(id)}>
+                        {!unlocked ? "尚未解锁" : revealed ? `以${profile.name}入局` : "点亮这个轮廓"}
                       </button>
                     )}
                   </div>
@@ -1284,13 +1296,32 @@ export default function Home() {
       )}
 
       {screen === "intro" && (
-        <section className="intro panel">
-          <p className="kicker">{character.name}，大寒将至。县里说今年仍是太平年。</p>
-          <h1>活下去，<br /><em>要付什么代价？</em></h1>
-          <p className="lead">{character.name}，你接下了{stats.people}口人的命。家里有{stats.food}斗粮，还有{stats.hope}点不太经用的幸福。每个答案都会留下代价，但代价要等事情发生后才知道。</p>
-          <p className="character-perk-intro">{character.perk}</p>
-          <button className="primary" onClick={() => setScreen("test")}>推开门，开始过冬 <span>→</span></button>
-          <p className="fineprint">同一扇门会被敲响很多次。第三次，也许门外已经换了人。</p>
+        <section className="role-setup">
+          <p className="kicker">户册已揭 · 大寒将至</p>
+          <div className="role-card role-revealed">
+            <div className="role-portrait">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`${import.meta.env.BASE_URL}${character.portrait}`} alt={`${character.name}，${character.role}`} decoding="async" />
+              <small>方头村户册 · {character.role}</small>
+            </div>
+            <div className="role-copy">
+              <p className="eyebrow">你将扮演</p>
+              <h1>{character.name}</h1>
+              <p className="role-prophecy">{character.story}</p>
+              <div className="role-starting-stats">
+                <span>家粮<strong>{stats.food}斗</strong></span>
+                <span>家人<strong>{stats.people}口</strong></span>
+                <span>幸福<strong>{stats.hope}点</strong></span>
+              </div>
+              <div className="role-ability">
+                <span>金手指 · {character.abilityName}</span>
+                <strong>{character.perk}</strong>
+                <small>能力会在对应事件或资源濒临耗尽时发挥作用。</small>
+              </div>
+              <button className="primary" onClick={() => setScreen("test")}>推开门，开始过冬 <span>→</span></button>
+            </div>
+          </div>
+          <p className="fineprint">县里说今年仍是太平年。同一扇门，却会被敲响很多次。</p>
         </section>
       )}
 
@@ -1451,12 +1482,26 @@ export default function Home() {
             <div><p className="eyebrow">方头村 · 备战</p><h1>{armyArrived ? "官兵已经到了。" : "所有人都在等你下令。"}</h1></div>
             <div className={`countdown ${armyArrived ? "arrived" : ""}`}><span>官兵抵达</span><strong>{armyArrived ? "今日" : `${8 - villageDay}日后`}</strong></div>
           </div>
-          <div className="village-resource-strip">
-            <span>公田<strong>{villageResources.farmland}片</strong></span>
-            <span>寨防<strong>{villageResources.defense}</strong></span>
-            <span>木材<strong>{villageResources.wood}车</strong></span>
-            <span>铁矿<strong>{villageResources.iron}筐</strong></span>
-            <span>全村人口<strong>{stats.people}口</strong></span>
+          <div className="commander-dashboard">
+            <div className="commander-portrait">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`${import.meta.env.BASE_URL}${character.portrait}`} alt={`${character.name}的村庄指挥头像`} decoding="async" />
+            </div>
+            <div className="commander-identity">
+              <span>方头村主事</span>
+              <h2>{character.name}</h2>
+              <p>{character.role} · 村略「{villagePolicies[selectedCharacter].name}」</p>
+              <small>{policyAdopted ? "村略已经生效" : "村略尚未确立"}</small>
+            </div>
+            <div className="commander-resources" aria-label="全村公共资源">
+              <span>公粮<strong>{stats.food}</strong><small>斗</small></span>
+              <span>人口<strong>{stats.people}</strong><small>口</small></span>
+              <span>民心<strong>{stats.hope}</strong><small>点</small></span>
+              <span>公田<strong>{villageResources.farmland}</strong><small>片</small></span>
+              <span>木材<strong>{villageResources.wood}</strong><small>车</small></span>
+              <span>铁矿<strong>{villageResources.iron}</strong><small>筐</small></span>
+              <span>寨防<strong>{villageResources.defense}</strong><small>级</small></span>
+            </div>
           </div>
           <div className="war-layout">
             <div className="strategy-map" aria-label="方头村势力地图">
