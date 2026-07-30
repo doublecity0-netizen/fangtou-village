@@ -5,7 +5,7 @@ import { useState } from "react";
 type Resource = "food" | "people" | "hope";
 type Stats = Record<Resource, number>;
 type Stance = "submit" | "kind" | "resist";
-type RouteFlag = "helpedChild" | "shelteredFugitive" | "shelteredGirl";
+type RouteFlag = "helpedChild" | "shelteredFugitive" | "shelteredGirl" | "shelteredNeighbor";
 type NextStep = "next" | "collective" | "sacrifice" | "obedient" | "solidarity" | "returned" | "collapse" | "hatchet" | "village";
 
 type Choice = {
@@ -16,6 +16,7 @@ type Choice = {
   flag?: RouteFlag;
   item?: string;
   requiresItem?: boolean;
+  followup?: "neighbor";
 };
 
 type Question = {
@@ -184,11 +185,11 @@ const questions: Question[] = [
     cycle: "第三轮 · 有人没有再来",
     eyebrow: "腊月 · 廿八",
     title: "邻居送来一块肉",
-    body: "他说在山里发现了冻死的野物，分你一块。肉已经切好，没有皮，也没有骨头。",
+    body: "那个曾为孩子来讨饭的邻居，忽然送来一块肉报恩。他说是在山里发现的，已经切好，没有皮，也没有骨头。你看着他凹下去的脸，觉得他比你家更需要这一口。",
     choices: [
-      { text: "什么都别问，煮熟给家里人吃", delta: { food: 2, hope: -3 }, stance: "submit", outcome: "锅里第一次有了油星。孩子吃完问这是什么肉，你让他别说话。隔墙那边一夜都在磨刀。" },
-      { text: "把肉埋进雪里，当作从没见过", delta: { food: -1, hope: -1 }, stance: "kind", outcome: "夜里有人把埋肉的地方重新挖开。第二天只剩一个小坑，旁边有赤脚踩出的血印。" },
-      { text: "端着肉去问：山里的什么东西没有皮骨", delta: { people: -1, hope: -3 }, stance: "resist", outcome: "邻居先笑，随后扑向门闩。扭打中有人被刀划开肚子。你在他灶后发现一只熟悉的鞋。" },
+      { text: "收下这份报恩，不再追问肉的来处", delta: { food: 2, hope: -2 }, stance: "submit", outcome: "锅里第一次有了油星。童睿没有再问，邻居也没有回家。夜深以后，隔墙传来一下又一下迟缓的磨刀声。" },
+      { text: "他也不容易，把肉给他送回去", delta: { food: -1, hope: -1 }, stance: "kind", followup: "neighbor", outcome: "童睿端着肉推开邻居家的门。屋里没有孩子，只有一只空碗。邻居正坐在案板边，刀口抵着自己的大腿；所谓山里的肉，原来一直长在他身上。" },
+      { text: "叫上曾给过他饭的人，一起把肉送回去", delta: { food: -1, hope: 1 }, stance: "resist", followup: "neighbor", outcome: "众人推门时，邻居已经割开第二道伤口。他说孩子死后，活着也没有什么盼头，至少还能把自己变成别人锅里的一顿饭。" },
     ],
   },
   {
@@ -260,9 +261,9 @@ const collectiveQuestions: Question[] = [
 ];
 
 const sacrificeChoices: Choice[] = [
-  { text: "接过那块肉，别让他的心意白费", delta: { food: 4, people: 1, hope: -4 }, stance: "submit", outcome: "肉下锅后，邻居靠着灶台笑了。他说总算没有成为累赘。你走了很远，最后仍把一个人当成了一块可以分配的东西。" },
-  { text: "按住他的刀，劝他把命留下", delta: { food: -1, hope: 2 }, stance: "kind", outcome: "他先挣扎，随后像孩子一样哭起来。天亮时，他从地窖取出最后一小袋谷种，说原本想留给自己的坟。" },
-  { text: "拿出暗号：搬来，与我们一并住", delta: { food: -3, people: -1, hope: 4 }, stance: "resist", requiresItem: true, outcome: "暗号让藏在暗处的人都走了出来。户册上少掉几个人，锅边却多了许多位置。方头村第一次开始商量明天。" },
+  { text: "夺下刀劝他活着，但各家仍守各家的门", delta: { hope: -1 }, stance: "submit", outcome: "童睿包住他的伤口，却没敢说“跟我回家”。邻居点点头，把那块肉扔进雪里。门重新关上时，屋里仍只剩他一个人。" },
+  { text: "把他带回家，从此多添一双筷子", delta: { food: -2, people: 1, hope: 2 }, stance: "kind", flag: "shelteredNeighbor", outcome: "家里先添了一张草席，也从此多了一张吃饭的嘴。邻居回屋背来最后一袋口粮，说这是给孩子留的，如今应该让活人吃掉。" },
+  { text: "亮出暗号，叫人一起把他和口粮接回家", delta: { food: -2, people: 1, hope: 3 }, stance: "resist", flag: "shelteredNeighbor", requiresItem: true, outcome: "暗处的人走出来替他包扎伤口。邻居把最后一袋口粮抱在怀里，同童睿一起跨过门槛。方头村第一次有人公开说：活人不是户册上的数。" },
 ];
 
 const villageActions = [
@@ -404,7 +405,7 @@ export default function Home() {
   const [phase, setPhase] = useState<"ordinary" | "collective">("ordinary");
   const [index, setIndex] = useState(0);
   const [stats, setStats] = useState<Stats>({ food: 16, people: 8, hope: 11 });
-  const [flags, setFlags] = useState<Record<RouteFlag, boolean>>({ helpedChild: false, shelteredFugitive: false, shelteredGirl: false });
+  const [flags, setFlags] = useState<Record<RouteFlag, boolean>>({ helpedChild: false, shelteredFugitive: false, shelteredGirl: false, shelteredNeighbor: false });
   const [scores, setScores] = useState<Record<Stance, number>>({ submit: 0, kind: 0, resist: 0 });
   const [log, setLog] = useState<string[]>([]);
   const [pending, setPending] = useState<PendingConsequence | null>(null);
@@ -429,7 +430,7 @@ export default function Home() {
     setPhase("ordinary");
     setIndex(0);
     setStats({ food: 16, people: 8, hope: 11 });
-    setFlags({ helpedChild: false, shelteredFugitive: false, shelteredGirl: false });
+    setFlags({ helpedChild: false, shelteredFugitive: false, shelteredGirl: false, shelteredNeighbor: false });
     setScores({ submit: 0, kind: 0, resist: 0 });
     setLog([]);
     setPending(null);
@@ -560,8 +561,9 @@ export default function Home() {
       const allIn = nextScores.resist >= 5
         && nextFlags.helpedChild
         && nextFlags.shelteredGirl
-        && nextFlags.shelteredFugitive;
-      if (allIn) return "sacrifice";
+        && nextFlags.shelteredFugitive
+        && nextFlags.shelteredNeighbor;
+      if (allIn) return "village";
       const helpedWithoutRebellion = nextScores.kind >= 5
         && nextFlags.helpedChild
         && nextFlags.shelteredGirl
@@ -583,7 +585,10 @@ export default function Home() {
     setScores(nextScores);
     setLog((old) => [...old.slice(-5), choice.text]);
     const aided = resolveRouteAid(rawStats, nextFlags, nextScores);
-    const next = decideNext(aided.stats, nextFlags, nextScores);
+    const routeNext = decideNext(aided.stats, nextFlags, nextScores);
+    const next = choice.followup === "neighbor" && routeNext !== "collapse" && routeNext !== "hatchet"
+      ? "sacrifice"
+      : routeNext;
     const specialEvents = [...aided.events];
 
     if (next === "collective") {
@@ -657,22 +662,41 @@ export default function Home() {
   };
 
   const chooseSacrifice = (choice: Choice, choiceIndex: number) => {
-    const rawStats = applyStats(choice.delta);
+    let rawStats = applyStats(choice.delta);
     const peopleEvent = recordPeopleCost(choice.delta, choice.outcome, "案板前的选择");
-    const aided = resolveRouteAid(rawStats, flags, scores);
+    const nextFlags = { ...flags };
+    if (choice.flag) nextFlags[choice.flag] = true;
+    setFlags(nextFlags);
+    const nextScores = { ...scores, [choice.stance]: scores[choice.stance] + 1 };
+    setScores(nextScores);
+    const neighborEvents: SpecialEvent[] = [];
+
+    if (choice.flag === "shelteredNeighbor") {
+      const grainDelta = { food: 3 };
+      rawStats = { ...rawStats, food: rawStats.food + grainDelta.food };
+      setStats(rawStats);
+      neighborEvents.push({
+        kind: "grain",
+        title: "邻居背回最后一袋口粮",
+        text: "那是他为孩子藏下、一直舍不得动的口粮。人进了童睿家的门，粮也跟着进了门；只是从今往后，锅边也确实多了一张嘴。",
+        delta: grainDelta,
+      });
+    }
+
+    const aided = resolveRouteAid(rawStats, nextFlags, nextScores);
     const next: NextStep = aided.stats.people <= 0
       ? "hatchet"
       : aided.stats.food <= 0 || aided.stats.hope <= 0
         ? "collapse"
-        : choiceIndex === 0 ? "returned" : choiceIndex === 2 ? "village" : "solidarity";
+        : "next";
     setPending({
-      title: "他把自己摆上案板",
+      title: choiceIndex === 0 ? "门仍旧关上了" : "方家又添了一口人",
       outcome: choice.outcome,
       delta: choice.delta,
       next,
-      illustration: choiceIndex === 0 ? 1 : 5,
+      illustration: 1,
       peopleEvent,
-      specialEvents: aided.events,
+      specialEvents: [...neighborEvents, ...aided.events],
     });
     setScreen("consequence");
   };
@@ -786,15 +810,19 @@ export default function Home() {
           <p className="kicker">方头村 · 户籍造册</p>
           <div className="role-card">
             <div className="role-portrait">
-              {/* Vite serves this project-local portrait directly; Next Image is not used by this build. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`${import.meta.env.BASE_URL}tong-rui-reference.jpg`} alt="童睿的木刻风人物像" />
+              {rolePhase === "revealed" && (
+                <>
+                  {/* Vite serves this project-local portrait directly; Next Image is not used by this build. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`${import.meta.env.BASE_URL}tong-rui-reference.jpg`} alt="童睿的木刻风人物像" />
+                  <small>方头村 · 木刻照影</small>
+                </>
+              )}
               {rolePhase !== "revealed" && (
                 <div className="role-shuffle" aria-hidden="true">
                   <span>{rolePhase === "rolling" ? "命数翻动中" : "？"}</span>
                 </div>
               )}
-              <small>方头村 · 木刻照影</small>
             </div>
             <div className="role-copy">
               {rolePhase !== "revealed" ? (
@@ -822,9 +850,9 @@ export default function Home() {
 
       {screen === "intro" && (
         <section className="intro panel">
-          <p className="kicker">大寒将至，县里说今年仍是太平年。</p>
+          <p className="kicker">童睿，大寒将至。县里说今年仍是太平年。</p>
           <h1>活下去，<br /><em>要付什么代价？</em></h1>
-          <p className="lead">你有十六斗粮、八口人，还有十一点不太经用的幸福。绿色消耗粮食，红色可能失去人，黄色会磨掉幸福。具体代价，要等事情发生后才知道。</p>
+          <p className="lead">童睿，你接下了方家八口人的命。家里有十六斗粮，还有十一点不太经用的幸福。绿色消耗粮食，红色可能失去人，黄色会磨掉幸福。具体代价，要等事情发生后才知道。</p>
           <div className="legend">
             <span className="legend-food">绿色 · 粮食代价</span>
             <span className="legend-people">红色 · 人数代价</span>
@@ -857,13 +885,13 @@ export default function Home() {
               <p className="hint">你只能看见代价落在哪，却不知道会有多重。</p>
             </div>
           </div>
-          <aside className="memory"><span>你记得自己做过的事</span><p>{log.length ? log.join(" / ") : "雪会留下第一串脚印。"}</p></aside>
+          <aside className="memory"><span>童睿记得自己做过的事</span><p>{log.length ? log.join(" / ") : "雪会留下第一串脚印。"}</p></aside>
         </section>
       )}
 
       {screen === "consequence" && pending && (
         <section className="consequence panel">
-          <p className="kicker">事情随后变成这样</p>
+          <p className="kicker">童睿的选择，随后变成这样</p>
           <h1>{pending.title}</h1>
           <ConsequenceIllustration scene={pending.illustration} />
           <div className="dialogue-card">
@@ -904,9 +932,9 @@ export default function Home() {
         <section className="question-wrap sacrifice">
           <div className="question-grid">
             <article className="story-card">
-              <p className="eyebrow">正月 · 无日</p>
-              <h2>他把自己摆上了案板</h2>
-              <p>你一直救济的邻居失去了最后一个家人。他在灶前割下自己的肉，想趁还活着，把“最后一点能吃的”送给你。你推门时，他正把刀再次按下去。</p>
+              <p className="eyebrow">腊月 · 廿七夜</p>
+              <h2>肉原来长在他身上</h2>
+              <p>童睿把肉送回来，本想让邻居自己留着。推门后才看见，他正从腿上割下第二块肉。孩子死了，他说活着已经没有盼头；若还能让别人多活一顿，也算没有白熬这个冬天。现在的问题不是肉从哪里来，而是要不要把这个人带回家。</p>
               {flags.shelteredFugitive && <div className="item-card"><span>持有道具</span><strong>通缉令背面的暗号</strong><small>“活人不是户册上的数。”</small></div>}
             </article>
             <div className="choices">
@@ -1004,14 +1032,14 @@ export default function Home() {
 
       {screen === "flash" && (
         <section className="flash-screen">
-          <p>你举起手时，天地只剩一整片白。</p>
+          <p>童睿举起手时，天地只剩一整片白。</p>
           <h1>第一天</h1>
           <span>门外有人敲门。里正摊开征粮令：朝廷有命，冬粮再加两成。</span>
           <button onClick={() => resetGame(true)}>再次睁开眼</button>
         </section>
       )}
 
-      <footer><span>方头村志 · 冬卷</span><span>你看见的是数值，失去的是人。</span></footer>
+      <footer><span>方头村志 · 冬卷 · 户主童睿</span><span>你看见的是数值，失去的是人。</span></footer>
     </main>
   );
 }
