@@ -65,6 +65,19 @@ type MemberRecord = {
   status: MemberStatus;
   statusNote: string;
 };
+type VillageResident = {
+  name: string;
+  role: string;
+  status: "在村" | "负伤" | "阵亡";
+};
+type VillageResources = {
+  wood: number;
+  iron: number;
+  farmland: number;
+  defense: number;
+};
+type VillageActionId = "farm" | "wood" | "mine" | "drill" | "scout" | "attack";
+type StrongholdState = "hidden" | "found" | "captured";
 
 const resourceMeta: Record<Resource, { label: string; unit: string }> = {
   food: { label: "粮食", unit: "斗" },
@@ -392,12 +405,51 @@ const sacrificeChoices: Choice[] = [
   { text: "亮出暗号，叫人一起把他和口粮接回家", delta: { food: -2, people: 1, hope: 3 }, stance: "resist", flag: "shelteredNeighbor", requiresItem: true, outcome: "暗处的人走出来替他包扎伤口。邻居把最后一袋口粮抱在怀里，同童睿一起跨过门槛。方头村第一次有人公开说：活人不是户册上的数。" },
 ];
 
-const villageActions = [
-  { label: "让村民进山砍柴", delta: { people: -1, food: 1 }, result: "十几个人背回湿柴，也有人被倒木压伤。柴还没晒干，瞭望的人便从山口跑来。" },
-  { label: "拆屋生火，守住村口", delta: { food: -1, hope: 2 }, result: "旧屋被拆成火堆。火光照亮所有人的脸，也让官道上的人更早看见了方头村。" },
-  { label: "派人联系别的村", delta: { people: -1, food: -1, hope: 1 }, result: "信使刚出村便折返：邻村的路已经被封，远处到处都是官兵的旗。" },
-  { label: "向县城求援，请求减税", delta: { food: -2, hope: -2 }, result: "求援的人带回一张新告示：抗税者斩。告示背后，是官兵今日的行军路线。" },
+const villageActions: { id: VillageActionId; label: string; detail: string }[] = [
+  { id: "farm", label: "开荒种田", detail: "把荒地翻成田。田越多，每日收成越稳。" },
+  { id: "wood", label: "组织伐木", detail: "木材可修寨墙，也能换成农具。" },
+  { id: "mine", label: "开采北坡铁矿", detail: "需要先探明山路。铁能让村勇真正拿起兵器。" },
+  { id: "drill", label: "操练村勇", detail: "消耗粮食与木材，提高全村防御。" },
+  { id: "scout", label: "巡查北山", detail: "寻找失踪人口，也寻找传闻中的山寨。" },
+  { id: "attack", label: "攻打山寨", detail: "夺下铁、粮与地盘。准备不足会死人。" },
 ];
+
+const villageResidents: VillageResident[] = [
+  { name: "赵木匠", role: "修屋与寨门", status: "在村" },
+  { name: "孙铁匠", role: "打农具与兵刃", status: "在村" },
+  { name: "周账房", role: "清点公粮", status: "在村" },
+  { name: "陈三婶", role: "管大灶", status: "在村" },
+  { name: "刘满仓", role: "老农", status: "在村" },
+  { name: "何小禾", role: "留种人", status: "在村" },
+  { name: "马守义", role: "村口哨兵", status: "在村" },
+  { name: "石小六", role: "北坡向导", status: "在村" },
+  { name: "秦大力", role: "壮丁", status: "在村" },
+  { name: "吴阿婆", role: "照看幼童", status: "在村" },
+  { name: "宋巧手", role: "缝补甲衣", status: "在村" },
+  { name: "田二郎", role: "挑水人", status: "在村" },
+  { name: "冯小满", role: "传信人", status: "在村" },
+  { name: "顾石头", role: "村勇", status: "在村" },
+  { name: "罗春苗", role: "药草人", status: "在村" },
+  { name: "蒋大山", role: "伐木人", status: "在村" },
+  { name: "许冬生", role: "村勇", status: "在村" },
+  { name: "韩青禾", role: "农户", status: "在村" },
+  { name: "郑小虎", role: "村勇", status: "在村" },
+  { name: "王月娘", role: "照料伤员", status: "在村" },
+  { name: "李豆苗", role: "农户", status: "在村" },
+  { name: "郭长弓", role: "猎户", status: "在村" },
+  { name: "梁火生", role: "烧炭人", status: "在村" },
+  { name: "潘小水", role: "河边渔人", status: "在村" },
+  { name: "谢平安", role: "守夜人", status: "在村" },
+  { name: "沈砚秋", role: "识字人", status: "在村" },
+  { name: "唐阿福", role: "农户", status: "在村" },
+  { name: "曹山花", role: "管种子", status: "在村" },
+];
+
+const villagePolicies: Record<CharacterId, { name: string; detail: string }> = {
+  tongrui: { name: "众户同耕", detail: "田地收益更高，众人愿意把私种交进公仓。" },
+  ouyang: { name: "猎户巡山", detail: "巡山更快，攻寨与守村时获得额外战力。" },
+  doudou: { name: "清册统粮", detail: "全村每日口粮消耗降低，公仓更经得住拖延。" },
+};
 
 const households: Record<CharacterId, { name: string; note: string }[]> = {
   tongrui: [
@@ -557,15 +609,21 @@ export default function Home() {
   const [rebirthAvailable, setRebirthAvailable] = useState(true);
   const [log, setLog] = useState<string[]>([]);
   const [pending, setPending] = useState<PendingConsequence | null>(null);
-  const [ending, setEnding] = useState<"obedient" | "solidarity" | "collapse" | "returned" | "hatchet" | "despot">("obedient");
+  const [ending, setEnding] = useState<"obedient" | "solidarity" | "collapse" | "returned" | "hatchet" | "despot" | "victory">("obedient");
   const [armyArrived, setArmyArrived] = useState(false);
   const [villageNote, setVillageNote] = useState("探子说官兵一个月后才到。你本以为还有时间。");
+  const [villageDay, setVillageDay] = useState(1);
+  const [villageResources, setVillageResources] = useState<VillageResources>({ wood: 4, iron: 0, farmland: 0, defense: 0 });
+  const [villageRoster, setVillageRoster] = useState<VillageResident[]>([]);
+  const [strongholdState, setStrongholdState] = useState<StrongholdState>("hidden");
+  const [policyAdopted, setPolicyAdopted] = useState(false);
+  const [villageLog, setVillageLog] = useState<string[]>([]);
   const [householdOpen, setHouseholdOpen] = useState(false);
   const [memberRecords, setMemberRecords] = useState<MemberRecord[]>(initialHousehold("tongrui"));
   const [aidUsed, setAidUsed] = useState({ grain: false, song: false, collusion: false });
   const [leaderPrompt, setLeaderPrompt] = useState(false);
   const [ouyangUnlocked, setOuyangUnlocked] = useState(() => typeof window !== "undefined" && window.localStorage.getItem("fangtou-ouyang-unlocked") === "yes");
-  const [doudouUnlocked, setDoudouUnlocked] = useState(() => typeof window !== "undefined" && window.localStorage.getItem("fangtou-completed") === "yes");
+  const [doudouUnlocked, setDoudouUnlocked] = useState(() => typeof window !== "undefined" && window.localStorage.getItem("fangtou-army-defeated") === "yes");
   const [unlockPassword, setUnlockPassword] = useState("");
   const [unlockMessage, setUnlockMessage] = useState("");
 
@@ -588,11 +646,6 @@ export default function Home() {
   const total = ordinaryQuestions.length + collectiveQuestions.length;
   const progress = ((index + (phase === "collective" ? ordinaryQuestions.length : 0)) / Math.max(total, 1)) * 100;
 
-  const markCompleted = () => {
-    window.localStorage.setItem("fangtou-completed", "yes");
-    setDoudouUnlocked(true);
-  };
-
   const beginCharacter = (nextCharacter: CharacterId, startImmediately = false) => {
     const profile = characters[nextCharacter];
     setSelectedCharacter(nextCharacter);
@@ -609,6 +662,12 @@ export default function Home() {
     setEnding("obedient");
     setArmyArrived(false);
     setVillageNote("探子说官兵一个月后才到。你本以为还有时间。");
+    setVillageDay(1);
+    setVillageResources({ wood: 4, iron: 0, farmland: 0, defense: 0 });
+    setVillageRoster([]);
+    setStrongholdState("hidden");
+    setPolicyAdopted(false);
+    setVillageLog([]);
     setHouseholdOpen(false);
     setMemberRecords(initialHousehold(nextCharacter));
     setAidUsed({ grain: false, song: false, collusion: false });
@@ -903,29 +962,23 @@ export default function Home() {
         setScreen("sacrifice");
         break;
       case "obedient":
-        markCompleted();
         setEnding("obedient");
         setScreen("ending");
         break;
       case "solidarity":
-        markCompleted();
         setEnding("solidarity");
         setScreen("ending");
         break;
       case "returned":
-        markCompleted();
         setEnding("returned");
         setScreen("ending");
         break;
       case "despot":
-        markCompleted();
         setEnding("despot");
         setScreen("ending");
         break;
       case "village":
-        markCompleted();
-        setLeaderPrompt(true);
-        setScreen("village");
+        enterVillage();
         break;
       default:
         setIndex((old) => old + (pending.holdIndex ? 0 : 1));
@@ -974,31 +1027,133 @@ export default function Home() {
     setScreen("consequence");
   };
 
-  const prepareVillage = (actionIndex: number) => {
-    const action = villageActions[actionIndex];
-    const rawStats = applyStats(action.delta);
-    const peopleEvent = recordPeopleCost(action.delta, action.result, action.label);
-    const aided = resolveRouteAid(rawStats, flags, scores);
-    const revivalEvents = [...aided.events];
-    const resolvedStats = reviveTongRui(aided.stats, revivalEvents);
-    if (resolvedStats.people <= 0) {
-      setEnding("hatchet");
-      setScreen("ending");
-      return;
+  const enterVillage = () => {
+    const family = memberRecords
+      .filter((member) => member.status === "在家")
+      .map((member) => ({ name: member.name, role: member.note, status: "在村" as const }));
+    const names = new Set(family.map((member) => member.name));
+    const roster = [...family, ...villageResidents.filter((member) => !names.has(member.name))];
+    setVillageRoster(roster);
+    setStats({
+      food: Math.max(stats.food + 24, 34),
+      people: roster.length,
+      hope: Math.max(stats.hope + 10, 22),
+    });
+    setVillageDay(1);
+    setVillageResources({ wood: 4, iron: 0, farmland: 0, defense: 0 });
+    setStrongholdState("hidden");
+    setPolicyAdopted(false);
+    setVillageLog(["全村开仓并册：从现在起，粮是公粮，人是方头村的人。"]);
+    setVillageNote("急报改了日期：官兵七日后抵达。北山似乎有人烟，也有人说那里藏着一座山寨。");
+    setArmyArrived(false);
+    setLeaderPrompt(true);
+    setScreen("village");
+  };
+
+  const adoptPolicy = () => {
+    setPolicyAdopted(true);
+    setStats((current) => ({ ...current, hope: current.hope + 2 }));
+    setVillageNote(`${character.name}确立村略“${villagePolicies[selectedCharacter].name}”。这不是一句口号，而是接下来七日所有人的做法。`);
+    setVillageLog((current) => [`确立村略：${villagePolicies[selectedCharacter].name}`, ...current].slice(0, 6));
+  };
+
+  const developVillage = (actionId: VillageActionId) => {
+    if (armyArrived) return;
+    const resources = { ...villageResources };
+    let foodChange = 0;
+    let hopeChange = 0;
+    let note = "";
+    let roster = [...villageRoster];
+
+    if (actionId === "farm") {
+      resources.farmland += 1;
+      foodChange += 3 + resources.farmland + (policyAdopted && selectedCharacter === "tongrui" ? 2 : 0);
+      note = `第${villageDay}日，荒地被翻成第${resources.farmland}片公田。新粮还未成熟，但早种下的杂粮已经进仓。`;
+    } else if (actionId === "wood") {
+      resources.wood += 6;
+      note = `伐木队从南坡拖回六车木料。寨墙、农具和拒马终于不必拆屋来做。`;
+    } else if (actionId === "scout") {
+      if (strongholdState === "hidden") {
+        setStrongholdState("found");
+        hopeChange += 1;
+        note = `巡山人在北坡发现炊烟：传闻中的黑石寨确实存在。失踪的里正也曾被人看见押进寨门。`;
+      } else {
+        resources.iron += selectedCharacter === "ouyang" && policyAdopted ? 3 : 2;
+        note = `巡山人摸清一条矿道，背回几筐露铁。黑石寨的薄弱处也被画在了地上。`;
+      }
+    } else if (actionId === "mine") {
+      if (strongholdState === "hidden") return;
+      resources.iron += 4;
+      foodChange -= 1;
+      note = `北坡矿道重新响起铁镐声。四筐露铁进了孙铁匠的炉子。`;
+    } else if (actionId === "drill") {
+      if (resources.wood < 2 || stats.food < 3) return;
+      resources.wood -= 2;
+      resources.defense += 4;
+      foodChange -= 2;
+      note = `村勇用木枪练到天黑，寨墙也多了两层拒马。方头村第一次像一处能守住的地方。`;
+    } else if (actionId === "attack") {
+      if (strongholdState !== "found") return;
+      const attackPower = resources.defense + resources.iron + (policyAdopted && selectedCharacter === "ouyang" ? 5 : 0);
+      if (attackPower >= 7) {
+        setStrongholdState("captured");
+        resources.iron += 8;
+        resources.defense += 3;
+        foodChange += 10;
+        hopeChange += 4;
+        const rescued: VillageResident[] = [
+          { name: "魏石匠", role: "山寨囚工", status: "在村" },
+          { name: "小栓子", role: "失踪村童", status: "在村" },
+          { name: "里正", role: "在山寨暗仓中被找到", status: "在村" },
+        ];
+        roster = [...roster, ...rescued];
+        note = `黑石寨被攻破。粮窖、铁矿和三名失踪者都归了方头村。里正躲在暗仓里，身边还放着被征走的村粮账本。`;
+      } else {
+        const casualtyIndexes = roster.map((resident, i) => resident.status === "在村" ? i : -1).filter((i) => i >= 0).slice(-2);
+        roster = roster.map((resident, i) => casualtyIndexes.includes(i) ? { ...resident, status: "阵亡" as const } : resident);
+        hopeChange -= 4;
+        resources.defense += 1;
+        note = `村勇撞上山寨滚木，两个人没能回来。活着的人记住了寨墙的缺口，但这次进攻失败了。`;
+      }
     }
-    if (resolvedStats.food <= 0 || resolvedStats.hope <= 0) {
-      setEnding("collapse");
-      setScreen("ending");
-      return;
+
+    const upkeep = Math.max(1, Math.ceil(roster.filter((resident) => resident.status === "在村").length / 14) - (policyAdopted && selectedCharacter === "doudou" ? 1 : 0));
+    foodChange += resources.farmland - upkeep;
+    const nextDay = villageDay + 1;
+    const living = roster.filter((resident) => resident.status === "在村").length;
+    setVillageResources(resources);
+    setVillageRoster(roster);
+    setStats((current) => ({
+      food: Math.max(0, current.food + foodChange),
+      people: living,
+      hope: Math.max(0, current.hope + hopeChange),
+    }));
+    setVillageDay(nextDay);
+    setVillageNote(`${note} 今日全村口粮支出已从公仓扣除。`);
+    setVillageLog((current) => [`第${villageDay}日：${note}`, ...current].slice(0, 6));
+    if (nextDay >= 8) {
+      setArmyArrived(true);
+      setVillageNote(`${note} 入夜后官道火把连成一线。七日已尽，官兵到了。`);
     }
-    const aidText = revivalEvents.map((event) => `${event.title}：${event.text}`).join(" ");
-    setVillageNote(`${action.result}${peopleEvent ? ` ${peopleEvent}` : ""}${aidText ? ` ${aidText}` : ""} 不知什么原因，原定一个月的路程只剩三天；而第三天，就是今天。`);
-    setArmyArrived(true);
   };
 
   const faceArmy = (resist: boolean) => {
     if (!resist) {
       setEnding("obedient");
+      setScreen("ending");
+      return;
+    }
+    const battlePower = villageResources.defense * 2
+      + villageResources.iron
+      + villageResources.farmland
+      + Math.floor(stats.people / 8)
+      + (strongholdState === "captured" ? 12 : 0)
+      + (policyAdopted && selectedCharacter === "ouyang" ? 4 : 0)
+      + (policyAdopted && selectedCharacter === "tongrui" ? 2 : 0);
+    if (battlePower >= 44) {
+      window.localStorage.setItem("fangtou-army-defeated", "yes");
+      setDoudouUnlocked(true);
+      setEnding("victory");
       setScreen("ending");
       return;
     }
@@ -1021,9 +1176,11 @@ export default function Home() {
                 <small>{resourceMeta[key].unit}</small>
               </div>
             ))}
-            {selectedCharacter === "ouyang" && <div className="stat stat-meat"><span>肉</span><strong>{specialResources.meat}</strong><small>块</small></div>}
-            {selectedCharacter === "doudou" && <div className="stat stat-money"><span>钱</span><strong>{specialResources.money}</strong><small>枚</small></div>}
-            {selectedCharacter === "tongrui" && <div className="stat stat-life"><span>重生</span><strong>{rebirthAvailable ? 1 : 0}</strong><small>次</small></div>}
+            {screen === "village" && <div className="stat stat-wood"><span>木材</span><strong>{villageResources.wood}</strong><small>车</small></div>}
+            {screen === "village" && <div className="stat stat-iron"><span>铁矿</span><strong>{villageResources.iron}</strong><small>筐</small></div>}
+            {screen !== "village" && selectedCharacter === "ouyang" && <div className="stat stat-meat"><span>肉</span><strong>{specialResources.meat}</strong><small>块</small></div>}
+            {screen !== "village" && selectedCharacter === "doudou" && <div className="stat stat-money"><span>钱</span><strong>{specialResources.money}</strong><small>枚</small></div>}
+            {screen !== "village" && selectedCharacter === "tongrui" && <div className="stat stat-life"><span>重生</span><strong>{rebirthAvailable ? 1 : 0}</strong><small>次</small></div>}
           </div>
         )}
       </header>
@@ -1089,8 +1246,8 @@ export default function Home() {
         <section className="character-select">
           <div className="character-select-heading">
             <p className="kicker">方头村 · 选择户主</p>
-            <h1>这一次，<em>你是谁？</em></h1>
-            <p>童睿可直接开始。隐藏角色会改变人口、资源、事件答案和通关方式。</p>
+            <h1>选一个<em>轮廓</em></h1>
+            <p>姓名将在入局后揭开。</p>
           </div>
           <div className="character-grid">
             {(Object.keys(characters) as CharacterId[]).map((id) => {
@@ -1106,7 +1263,7 @@ export default function Home() {
                   <div className="character-card-copy">
                     <span>{unlocked ? "户册已开放" : "户册被封住"}</span>
                     <h2>{id === "tongrui" ? "角色一" : id === "ouyang" ? "角色二" : "角色三"}</h2>
-                    <p>{unlocked ? "只看得见一个轮廓。选择以后，姓名、家底与命数才会揭开。" : id === "ouyang" ? "知道方头村最后那句话的人，才能打开这张户册。" : "完成任意非失败结局后自动解锁。"}</p>
+                    <p>{unlocked ? "选择以后，户册才会揭开。" : id === "ouyang" ? "知道方头村最后那句话的人，才能打开这张户册。" : "只有真正击败官兵，封条才会自行脱落。"}</p>
                     {id === "ouyang" && !unlocked ? (
                       <div className="unlock-form">
                         <input value={unlockPassword} onChange={(event) => setUnlockPassword(event.target.value)} placeholder="输入解锁密码" aria-label="欧阳承平解锁密码" />
@@ -1260,11 +1417,16 @@ export default function Home() {
             <p className="ending-copy">童睿终于不再忍辱负重。村里最穷的人先学会躲着他，里正随后学会同他分账。官兵来到方头村时，没有推举他成为村子的意志，只递给他一条更结实的锁链。</p>
             <blockquote>你确实吃到了肉。只是后来，人们关门时防的已经不只是官府。</blockquote>
           </>}
+          {ending === "victory" && <>
+            <h1>称号：<em>方头不臣</em></h1>
+            <p className="ending-copy">官兵撞上寨墙时，黑石寨的铁已经打成枪头，七日种下的粮已经分进每口锅。方头村没有等来救兵——方头村自己成了救兵。</p>
+            <blockquote>县城第一次在册子上写下：此村不可轻取。</blockquote>
+          </>}
           {ending !== "collapse" && ending !== "hatchet" && (
             <div className="unlock-reward">
-              <span>通关奖励</span>
-              <strong>袁豆豆已经解锁</strong>
-              <p>猎户户册的暗号是：<em>方头人</em></p>
+              <span>{ending === "victory" ? "战胜官兵" : "通关记录"}</span>
+              <strong>{ending === "victory" ? "袁豆豆的户册已经解锁" : "猎户户册的暗号已经记下"}</strong>
+              <p>{ending === "victory" ? "下一轮可从角色轮廓中选择她。" : <>暗号是：<em>方头人</em></>}</p>
             </div>
           )}
           <div className="final-stats">
@@ -1287,24 +1449,44 @@ export default function Home() {
           )}
           <div className="village-heading">
             <div><p className="eyebrow">方头村 · 备战</p><h1>{armyArrived ? "官兵已经到了。" : "所有人都在等你下令。"}</h1></div>
-            <div className={`countdown ${armyArrived ? "arrived" : ""}`}><span>官兵抵达</span><strong>{armyArrived ? "今日" : "三日后"}</strong></div>
+            <div className={`countdown ${armyArrived ? "arrived" : ""}`}><span>官兵抵达</span><strong>{armyArrived ? "今日" : `${8 - villageDay}日后`}</strong></div>
+          </div>
+          <div className="village-resource-strip">
+            <span>公田<strong>{villageResources.farmland}片</strong></span>
+            <span>寨防<strong>{villageResources.defense}</strong></span>
+            <span>木材<strong>{villageResources.wood}车</strong></span>
+            <span>铁矿<strong>{villageResources.iron}筐</strong></span>
+            <span>全村人口<strong>{stats.people}口</strong></span>
           </div>
           <div className="war-layout">
-            <div className="village-map">
-              <div className="watch-line">官道</div>
-              <div className="village-core"><span>方头村</span><strong>{stats.people} 口人</strong></div>
-              <div className="army-line">{armyArrived ? "旌旗已越过山口" : "远处暂时没有烟尘"}</div>
+            <div className="strategy-map" aria-label="方头村势力地图">
+              <div className="territory territory-village"><small>我方</small><strong>方头村</strong><span>{stats.people}口 · 寨防{villageResources.defense}</span></div>
+              <div className={`territory territory-farm ${villageResources.farmland ? "developed" : ""}`}><small>生产区</small><strong>河滩公田</strong><span>{villageResources.farmland ? `${villageResources.farmland}片已开垦` : "仍是荒地"}</span></div>
+              <div className={`territory territory-mine ${strongholdState !== "hidden" ? "developed" : ""}`}><small>资源区</small><strong>北坡铁矿</strong><span>{strongholdState === "hidden" ? "山路未明" : `${villageResources.iron}筐露铁`}</span></div>
+              <div className={`territory territory-stronghold state-${strongholdState}`}><small>{strongholdState === "captured" ? "我方" : "敌对"}</small><strong>{strongholdState === "hidden" ? "北山迷雾" : "黑石寨"}</strong><span>{strongholdState === "captured" ? "山寨已归方头村" : strongholdState === "found" ? "里正疑在寨中" : "等待巡查"}</span></div>
+              <div className={`territory territory-road ${armyArrived ? "invaded" : ""}`}><small>官府</small><strong>县城官道</strong><span>{armyArrived ? "官兵压境" : `${8 - villageDay}日后抵达`}</span></div>
             </div>
             <aside className="command">
               {!armyArrived ? <>
-                <p className="eyebrow">下第一道命令</p>
+                <p className="eyebrow">第{villageDay}日 · 下达命令</p>
                 <p className="tile-detail">{villageNote}</p>
+                {!policyAdopted && (
+                  <div className="policy-card">
+                    <span>{character.name}的村略</span>
+                    <h2>{villagePolicies[selectedCharacter].name}</h2>
+                    <p>{villagePolicies[selectedCharacter].detail}</p>
+                    <button type="button" onClick={adoptPolicy}>确立村略</button>
+                  </div>
+                )}
                 <div className="action-list">
-                  {villageActions.map((action, i) => (
-                    <button onClick={() => prepareVillage(i)} key={action.label}>
-                      <strong>{action.label}</strong><CostMarks delta={action.delta} />
+                  {villageActions.map((action) => {
+                    const disabled = action.id === "mine" && strongholdState === "hidden"
+                      || action.id === "attack" && strongholdState !== "found"
+                      || action.id === "drill" && (villageResources.wood < 2 || stats.food < 3);
+                    return <button disabled={disabled} onClick={() => developVillage(action.id)} key={action.id}>
+                      <strong>{action.label}</strong><small>{action.detail}</small>
                     </button>
-                  ))}
+                  })}
                 </div>
               </> : <>
                 <p className="eyebrow danger">没有下一道命令了</p>
@@ -1316,6 +1498,23 @@ export default function Home() {
                 </div>
               </>}
             </aside>
+          </div>
+          <div className="village-bottom">
+            <section className="village-roster">
+              <div className="village-section-title"><span>全村户册</span><strong>{stats.people}人可用</strong></div>
+              <div className="resident-grid">
+                {villageRoster.map((resident, residentIndex) => (
+                  <article className={`resident resident-${resident.status}`} key={`${resident.name}-${residentIndex}`}>
+                    <span>{String(residentIndex + 1).padStart(2, "0")}</span>
+                    <div><strong>{resident.name}</strong><small>{resident.status === "在村" ? resident.role : resident.status}</small></div>
+                  </article>
+                ))}
+              </div>
+            </section>
+            <section className="village-history">
+              <div className="village-section-title"><span>七日村志</span></div>
+              {villageLog.map((entry) => <p key={entry}>{entry}</p>)}
+            </section>
           </div>
         </section>
       )}
