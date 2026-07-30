@@ -32,6 +32,15 @@ type PendingConsequence = {
   delta: Partial<Stats>;
   next: NextStep;
   item?: string;
+  peopleEvent?: string;
+};
+
+type MemberStatus = "在家" | "死亡" | "失踪" | "被捕" | "重伤" | "离家";
+type MemberRecord = {
+  name: string;
+  note: string;
+  status: MemberStatus;
+  statusNote: string;
 };
 
 const resourceMeta: Record<Resource, { label: string; unit: string }> = {
@@ -265,6 +274,12 @@ const household = [
   { name: "儿子", note: "还不知道太平是什么意思" },
 ];
 
+const initialHousehold = (): MemberRecord[] => household.map((person) => ({
+  ...person,
+  status: "在家",
+  statusNote: "",
+}));
+
 function tone(delta: Partial<Stats>) {
   if ((delta.food ?? 0) < 0) return "food";
   if ((delta.people ?? 0) < 0) return "people";
@@ -302,6 +317,7 @@ export default function Home() {
   const [armyArrived, setArmyArrived] = useState(false);
   const [villageNote, setVillageNote] = useState("探子说官兵一个月后才到。你本以为还有时间。");
   const [householdOpen, setHouseholdOpen] = useState(false);
+  const [memberRecords, setMemberRecords] = useState<MemberRecord[]>(initialHousehold);
 
   const activeQuestions = phase === "ordinary" ? questions : collectiveQuestions;
   const rawQuestion = activeQuestions[index];
@@ -324,6 +340,7 @@ export default function Home() {
     setArmyArrived(false);
     setVillageNote("探子说官兵一个月后才到。你本以为还有时间。");
     setHouseholdOpen(false);
+    setMemberRecords(initialHousehold());
     setScreen(startImmediately ? "test" : "intro");
   };
 
@@ -334,6 +351,50 @@ export default function Home() {
     });
     setStats(next);
     return next;
+  };
+
+  const recordPeopleCost = (delta: Partial<Stats>, narrative: string, context: string) => {
+    if ((delta.people ?? 0) >= 0) return undefined;
+    const available = memberRecords.filter((member) => member.status === "在家");
+    if (!available.length) return "家里已经没有能从户册上划去的人了。";
+
+    const preferredName = narrative.includes("父亲") ? "爸爸"
+      : narrative.includes("母亲") || narrative.startsWith("她走") ? "妈妈"
+      : narrative.includes("堂弟") ? "堂哥"
+      : narrative.includes("孩子") ? "儿子"
+      : narrative.includes("老人") ? "爸爸"
+      : narrative.includes("分粥") ? "嫂子"
+      : narrative.includes("守夜") ? "哥哥"
+      : narrative.includes("信使") ? "堂哥"
+      : undefined;
+    const preferred = available.find((member) => member.name === preferredName);
+    const fallbackOrder = ["堂哥", "哥哥", "嫂子", "爸爸", "妈妈", "老婆", "侄女", "儿子"];
+    const target = preferred
+      ?? fallbackOrder.map((name) => available.find((member) => member.name === name)).find(Boolean)
+      ?? available[0];
+
+    const status: MemberStatus = /吊在|没能醒|身体已经凉|倒在|刀划开|没上来|死/.test(narrative)
+      ? "死亡"
+      : /没有回来|少了一个人|未归|不见/.test(narrative)
+        ? "失踪"
+        : /拖走|抓走|差役|守仓兵/.test(narrative)
+          ? "被捕"
+          : /冻伤|压伤|重伤|不能出门/.test(narrative)
+            ? "重伤"
+            : "离家";
+
+    const statusText: Record<Exclude<MemberStatus, "在家">, string> = {
+      死亡: `${target.name}死了。户册上的名字被一道红线划去。`,
+      失踪: `${target.name}失踪了。家里仍给他留着碗，但人再没回来。`,
+      被捕: `${target.name}被带走了。人已经不在家，户册旁只剩“下落不明”。`,
+      重伤: `${target.name}受了重伤，再也无法出门出力。`,
+      离家: `${target.name}离开了这个家，此后没有回来。`,
+    };
+    const peopleEvent = statusText[status];
+    setMemberRecords((old) => old.map((member) => member.name === target.name
+      ? { ...member, status, statusNote: `${context}：${peopleEvent}` }
+      : member));
+    return peopleEvent;
   };
 
   const decideNext = (nextStats: Stats, nextFlags: typeof flags, nextScores: typeof scores): NextStep => {
@@ -350,6 +411,7 @@ export default function Home() {
 
   const choose = (choice: Choice) => {
     const nextStats = applyStats(choice.delta);
+    const peopleEvent = recordPeopleCost(choice.delta, choice.outcome, question?.title ?? "这次选择");
     const nextFlags = { ...flags };
     if (choice.flag) nextFlags[choice.flag] = true;
     setFlags(nextFlags);
@@ -362,6 +424,7 @@ export default function Home() {
       delta: choice.delta,
       next: decideNext(nextStats, nextFlags, nextScores),
       item: choice.item,
+      peopleEvent,
     });
     setScreen("consequence");
   };
@@ -405,17 +468,19 @@ export default function Home() {
 
   const chooseSacrifice = (choice: Choice, choiceIndex: number) => {
     const nextStats = applyStats(choice.delta);
+    const peopleEvent = recordPeopleCost(choice.delta, choice.outcome, "案板前的选择");
     const next: NextStep = Object.values(nextStats).some((value) => value <= 0)
       ? "collapse"
       : choiceIndex === 0 ? "returned" : choiceIndex === 2 ? "village" : "solidarity";
-    setPending({ title: "他把自己摆上案板", outcome: choice.outcome, delta: choice.delta, next });
+    setPending({ title: "他把自己摆上案板", outcome: choice.outcome, delta: choice.delta, next, peopleEvent });
     setScreen("consequence");
   };
 
   const prepareVillage = (actionIndex: number) => {
     const action = villageActions[actionIndex];
     applyStats(action.delta);
-    setVillageNote(`${action.result} 不知什么原因，原定一个月的路程只剩三天；而第三天，就是今天。`);
+    const peopleEvent = recordPeopleCost(action.delta, action.result, action.label);
+    setVillageNote(`${action.result}${peopleEvent ? ` ${peopleEvent}` : ""} 不知什么原因，原定一个月的路程只剩三天；而第三天，就是今天。`);
     setArmyArrived(true);
   };
 
@@ -482,17 +547,23 @@ export default function Home() {
               </article>
             </section>
             <section className="inventory-section people-inventory">
-              <div className="inventory-title"><span className="people-dot" />户册 · 八口人</div>
+              <div className="inventory-title">
+                <span className="people-dot" />
+                户册 · {memberRecords.filter((member) => member.status === "在家").length} 人仍在家
+              </div>
               <div className="people-list">
-                {household.map((person, personIndex) => (
-                  <article key={person.name}>
+                {memberRecords.map((person, personIndex) => (
+                  <article key={person.name} className={person.status === "在家" ? "" : "member-lost"}>
                     <span>{String(personIndex + 1).padStart(2, "0")}</span>
-                    <div><strong>{person.name}</strong><small>{person.note}</small></div>
+                    <div>
+                      <strong>{person.name}{person.status !== "在家" && <em>{person.status}</em>}</strong>
+                      <small>{person.status === "在家" ? person.note : person.statusNote}</small>
+                    </div>
                   </article>
                 ))}
               </div>
             </section>
-            <p className="inventory-footnote">右上角是还能支配的数值；这里写的是这个家原本有什么、住着谁。</p>
+            <p className="inventory-footnote">右上角人数还会计入后来加入或逃来的外人；这里保存的是开局八口人的命运。</p>
           </aside>
         </div>
       )}
@@ -550,6 +621,13 @@ export default function Home() {
             <span>此事留下的痕迹</span>
             <CostMarks delta={pending.delta} result />
           </div>
+          {pending.peopleEvent && (
+            <div className="people-consequence" role="status">
+              <span>户册变动</span>
+              <strong>{pending.peopleEvent}</strong>
+              <button type="button" onClick={() => setHouseholdOpen(true)}>打开家底查看</button>
+            </div>
+          )}
           {pending.item && (
             <div className="item-acquired" role="status">
               <span className="item-glint">获得道具</span>
