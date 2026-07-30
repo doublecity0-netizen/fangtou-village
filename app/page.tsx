@@ -630,7 +630,7 @@ export default function Home() {
   const [memberRecords, setMemberRecords] = useState<MemberRecord[]>(initialHousehold("tongrui"));
   const [aidUsed, setAidUsed] = useState({ grain: false, song: false, collusion: false });
   const [leaderPrompt, setLeaderPrompt] = useState(false);
-  const [ouyangUnlocked, setOuyangUnlocked] = useState(() => typeof window !== "undefined" && window.localStorage.getItem("fangtou-ouyang-unlocked") === "yes");
+  const [ouyangUnlocked, setOuyangUnlocked] = useState(false);
   const [doudouUnlocked, setDoudouUnlocked] = useState(() => typeof window !== "undefined" && window.localStorage.getItem("fangtou-army-defeated") === "yes");
   const [unlockPassword, setUnlockPassword] = useState("");
   const [unlockMessage, setUnlockMessage] = useState("");
@@ -698,7 +698,6 @@ export default function Home() {
       setUnlockMessage("暗号不对。通关后的人，应该记得大家喊过什么。");
       return;
     }
-    window.localStorage.setItem("fangtou-ouyang-unlocked", "yes");
     setOuyangUnlocked(true);
     setUnlockPassword("");
     setUnlockMessage("第二张户册已经解锁。名字要在选择后才会出现。");
