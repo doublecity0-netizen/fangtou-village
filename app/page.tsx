@@ -399,7 +399,8 @@ function CostMarks({ delta, result = false }: { delta: Partial<Stats>; result?: 
 }
 
 export default function Home() {
-  const [screen, setScreen] = useState<"intro" | "test" | "consequence" | "sacrifice" | "ending" | "village" | "flash">("intro");
+  const [screen, setScreen] = useState<"role" | "intro" | "test" | "consequence" | "sacrifice" | "ending" | "village" | "flash">("role");
+  const [rolePhase, setRolePhase] = useState<"hidden" | "rolling" | "revealed">("hidden");
   const [phase, setPhase] = useState<"ordinary" | "collective">("ordinary");
   const [index, setIndex] = useState(0);
   const [stats, setStats] = useState<Stats>({ food: 16, people: 8, hope: 11 });
@@ -439,7 +440,14 @@ export default function Home() {
     setMemberRecords(initialHousehold());
     setAidUsed({ grain: false, song: false, collusion: false });
     setLeaderPrompt(false);
-    setScreen(startImmediately ? "test" : "intro");
+    setRolePhase("hidden");
+    setScreen(startImmediately ? "test" : "role");
+  };
+
+  const generateCharacter = () => {
+    if (rolePhase !== "hidden") return;
+    setRolePhase("rolling");
+    window.setTimeout(() => setRolePhase("revealed"), 900);
   };
 
   const applyStats = (delta: Partial<Stats>) => {
@@ -705,7 +713,7 @@ export default function Home() {
           <span className="seal">方</span>
           <div><strong>方头村</strong><small>一场关于选择的严冬 · 1.0</small></div>
         </div>
-        {screen !== "intro" && screen !== "flash" && (
+        {screen !== "role" && screen !== "intro" && screen !== "flash" && (
           <div className="stats" aria-label="当前资源">
             {(Object.keys(resourceMeta) as Resource[]).map((key) => (
               <div className={`stat stat-${key}`} key={key}>
@@ -718,7 +726,7 @@ export default function Home() {
         )}
       </header>
 
-      {screen !== "flash" && (
+      {screen !== "role" && screen !== "flash" && (
         <button
           className="household-toggle"
           type="button"
@@ -771,6 +779,45 @@ export default function Home() {
             <p className="inventory-footnote">右上角人数还会计入后来加入或逃来的外人；这里保存的是开局八口人的命运。</p>
           </aside>
         </div>
+      )}
+
+      {screen === "role" && (
+        <section className={`role-setup panel role-${rolePhase}`}>
+          <p className="kicker">方头村 · 户籍造册</p>
+          <div className="role-card">
+            <div className="role-portrait">
+              {/* Vite serves this project-local portrait directly; Next Image is not used by this build. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`${import.meta.env.BASE_URL}tong-rui-reference.jpg`} alt="童睿的木刻风人物像" />
+              {rolePhase !== "revealed" && (
+                <div className="role-shuffle" aria-hidden="true">
+                  <span>{rolePhase === "rolling" ? "命数翻动中" : "？"}</span>
+                </div>
+              )}
+              <small>方头村 · 木刻照影</small>
+            </div>
+            <div className="role-copy">
+              {rolePhase !== "revealed" ? (
+                <>
+                  <p className="eyebrow">身份尚未落笔</p>
+                  <h1>你是<br /><em>方头村村民</em></h1>
+                  <p>户册、家门和这个冬天都已经替你准备好了。现在，只差抽出一个名字。</p>
+                  <button className="primary" disabled={rolePhase === "rolling"} onClick={generateCharacter}>
+                    {rolePhase === "rolling" ? "正在随机生成……" : "随机生成角色"} <span>↻</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="eyebrow">命数已定 · 方家户主</p>
+                  <h1>你叫<br /><em>童睿</em></h1>
+                  <p className="role-prophecy">今年是大灾之年，<br />你将带领家族走向春天。</p>
+                  <button className="primary" onClick={() => setScreen("intro")}>接下这个名字 <span>→</span></button>
+                </>
+              )}
+            </div>
+          </div>
+          <p className="fineprint">{rolePhase === "revealed" ? "户册说这是随机。命却从来没有问过你。" : "一村之中，人人都有自己的命。"}</p>
+        </section>
       )}
 
       {screen === "intro" && (

@@ -83,6 +83,24 @@ button:focus-visible { outline: 2px solid #e7e1d4; outline-offset: 3px; }
 
 .panel { width: min(820px, 100%); margin: auto; padding: 80px 0; }
 .intro { text-align: center; }
+.role-setup { width: min(930px, 100%); padding: 48px 0 72px; text-align: center; }
+.role-setup > .kicker { margin-bottom: 24px; }
+.role-card { display: grid; grid-template-columns: minmax(280px, .82fr) minmax(360px, 1.18fr); min-height: 520px; overflow: hidden; text-align: left; border: 1px solid #42443d; background: #171915; box-shadow: 0 28px 80px rgba(0,0,0,.34); }
+.role-portrait { position: relative; min-height: 520px; overflow: hidden; background: #0e0f0d; isolation: isolate; }
+.role-portrait img { width: 100%; height: 100%; object-fit: cover; object-position: 52% 24%; filter: grayscale(1) contrast(1.72) brightness(.65) sepia(.28); transform: scale(1.02); transition: filter .8s ease, transform 1.1s ease; }
+.role-portrait::before { content: ""; position: absolute; z-index: 2; inset: 0; pointer-events: none; background: repeating-linear-gradient(9deg, rgba(218,210,194,.11) 0 1px, transparent 2px 7px), radial-gradient(circle at 55% 32%, transparent 0 20%, rgba(10,11,9,.72) 73%); mix-blend-mode: screen; }
+.role-portrait::after { content: ""; position: absolute; z-index: 3; inset: 0; pointer-events: none; border: 12px solid rgba(16,17,14,.45); box-shadow: inset 0 0 80px #0c0d0b; }
+.role-portrait small { position: absolute; left: 19px; bottom: 17px; z-index: 5; padding: 5px 8px; color: #b9aa80; border: 1px solid rgba(213,195,136,.28); background: rgba(10,11,9,.8); font: 10px system-ui, sans-serif; letter-spacing: .16em; }
+.role-shuffle { position: absolute; z-index: 4; inset: 0; display: grid; place-items: center; color: #d3cbbd; background: rgba(13,14,12,.9); transition: opacity .55s ease; }
+.role-shuffle span { font-size: 76px; font-weight: 300; letter-spacing: .12em; }
+.role-rolling .role-shuffle span { font: 13px system-ui, sans-serif; letter-spacing: .34em; animation: role-flicker .18s steps(2) infinite; }
+.role-revealed .role-portrait img { filter: grayscale(1) contrast(1.82) brightness(.72) sepia(.4); transform: scale(1); }
+.role-copy { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: clamp(36px, 6vw, 70px); background: radial-gradient(circle at 85% 15%, rgba(197,168,75,.055), transparent 34%), linear-gradient(145deg, rgba(255,255,255,.025), transparent 52%); }
+.role-copy h1 { margin: 24px 0; font-size: clamp(52px, 7vw, 78px); font-weight: 400; line-height: 1.02; letter-spacing: -.04em; }
+.role-copy > p:not(.eyebrow) { margin: 0 0 34px; color: #aba69b; font-size: 17px; line-height: 1.9; }
+.role-copy .role-prophecy { color: #c9c2b5; font-size: 20px; }
+.role-copy .primary:disabled { color: #686a62; border-color: #34362f; background: #22241f; cursor: wait; transform: none; }
+@keyframes role-flicker { 0% { opacity: .28; } 50% { opacity: 1; } 100% { opacity: .5; } }
 .kicker, .eyebrow { color: var(--muted); font: 12px/1.4 system-ui, sans-serif; letter-spacing: .3em; text-transform: uppercase; }
 .intro h1, .ending h1 { margin: 24px 0; font-size: clamp(52px, 8vw, 92px); font-weight: 400; line-height: .98; letter-spacing: -.04em; }
 em { color: #cf6d61; font-style: normal; }
@@ -272,6 +290,9 @@ footer { min-height: 54px; display: flex; justify-content: space-between; align-
   .stat { min-width: 72px; padding: 7px 8px; }
   .stat span { font-size: 9px; }.stat strong { font-size: 20px; }
   .question-grid, .village-layout { grid-template-columns: 1fr; }
+  .role-card { grid-template-columns: minmax(245px, .78fr) minmax(330px, 1.22fr); min-height: 480px; }
+  .role-portrait { min-height: 480px; }
+  .role-copy { padding: 34px; }
   .war-layout { grid-template-columns: 1fr; }
   .story-card { min-height: 330px; }
   .item-card { position: relative; left: auto; right: auto; bottom: auto; margin-top: 25px; }
@@ -294,6 +315,11 @@ footer { min-height: 54px; display: flex; justify-content: space-between; align-
   .brand strong { font-size: 14px; }.brand .seal { width: 34px; height: 34px; }
   .stat { min-width: 57px; border: 0; padding: 2px 5px; }.stat small { display: none; }
   .intro { padding: 62px 8px; }.intro h1 { font-size: 54px; }
+  .role-setup { padding: 28px 0 52px; }
+  .role-card { grid-template-columns: 1fr; }
+  .role-portrait { min-height: 380px; max-height: 52vh; }
+  .role-copy { min-height: 390px; padding: 34px 24px; }
+  .role-copy h1 { font-size: 54px; }
   .legend { display: grid; }
   .progress-track { margin-bottom: 24px; }
   .question-wrap { padding-top: 28px; }
