@@ -129,6 +129,32 @@ em { color: #cf6d61; font-style: normal; }
 
 .consequence { text-align: center; max-width: 760px; padding-top: 58px; }
 .consequence h1 { margin: 16px 0 28px; font-size: clamp(38px, 6vw, 64px); font-weight: 400; }
+.consequence-art { position: relative; margin: 0 0 18px; overflow: hidden; border: 1px solid #393b35; background: #10110f; color: #d1cabd; box-shadow: inset 0 0 45px rgba(0,0,0,.75); }
+.consequence-art::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .32; background: repeating-linear-gradient(7deg, transparent 0 3px, rgba(255,255,255,.025) 4px, transparent 5px 9px); mix-blend-mode: screen; }
+.consequence-art svg { display: block; width: 100%; height: auto; filter: contrast(1.08) saturate(.78); }
+.consequence-art > span { position: absolute; left: 16px; bottom: 13px; z-index: 2; padding: 5px 8px; color: #aaa397; border: 1px solid rgba(255,255,255,.14); background: rgba(12,13,11,.82); font: 10px system-ui, sans-serif; letter-spacing: .18em; }
+.art-sky { fill: #171915; }
+.art-hills { fill: #242720; stroke: #4b4d44; stroke-width: 2; }
+.art-moon { fill: #b89b48; opacity: .72; }
+.art-ground { fill: #d1cabd; opacity: .11; }
+.art-building { fill: #20231e; stroke: #9d988e; stroke-width: 4; stroke-linejoin: bevel; }
+.art-door { fill: #0d0f0d; stroke: #77776f; stroke-width: 3; }
+.art-person { fill: #a45149; stroke: #d1cabd; stroke-width: 2; stroke-linejoin: round; }
+.art-line, .art-mountain, .art-wind { fill: none; stroke: #bdb7ac; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.art-mountain { stroke: #696b63; stroke-width: 4; }
+.art-wind { stroke-width: 2; opacity: .5; }
+.art-grain { fill: #667d59; stroke: #abb09f; stroke-width: 3; }
+.art-paper { fill: #c7c0b3; stroke: #171815; stroke-width: 4; }
+.art-seal { fill: #9d443e; }
+.art-bowl { fill: #667d59; stroke: #d1cabd; stroke-width: 3; }
+.art-herb { fill: none; stroke: #7f976d; stroke-width: 5; stroke-linecap: round; }
+.art-stall { fill: #23251f; stroke: #99958b; stroke-width: 4; }
+.art-torch { fill: #c09543; stroke: #e0c477; stroke-width: 3; }
+.art-fire { fill: #c09543; stroke: #f0d484; stroke-width: 4; }
+.art-tower { fill: #1c1e1a; stroke: #7d7d74; stroke-width: 4; }
+.scene-1 .art-moon, .scene-2 .art-moon { fill: #d6d0c5; opacity: .36; }
+.scene-4 .fugitive { fill: #667d59; }
+.scene-5 .art-person { fill: #854842; }
 .dialogue-card { position: relative; min-height: 190px; display: grid; place-items: center; padding: 46px 54px; border: 1px solid var(--line); background: linear-gradient(145deg, rgba(255,255,255,.035), transparent 55%), var(--panel); text-align: left; }
 .dialogue-card p { position: relative; z-index: 1; margin: 0; color: #c4beb2; font-size: 18px; line-height: 2; }
 .dialogue-mark { position: absolute; left: 18px; top: -8px; color: rgba(255,255,255,.05); font-size: 120px; line-height: 1; }
@@ -275,6 +301,7 @@ footer { min-height: 54px; display: flex; justify-content: space-between; align-
   .story-card h2 { margin-top: 26px; font-size: 38px; }
   .choice { grid-template-columns: 28px 1fr; padding: 14px 12px; }
   .delta-list { grid-column: 2; flex-direction: row; align-items: center; }
+  .consequence-art > span { left: 10px; bottom: 9px; }
   .dialogue-card { padding: 34px 24px; }
   .result-row { align-items: flex-start; flex-direction: column; }
   .result-row .delta-list { grid-column: auto; }

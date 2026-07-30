@@ -31,6 +31,7 @@ type PendingConsequence = {
   outcome: string;
   delta: Partial<Stats>;
   next: NextStep;
+  illustration: number;
   item?: string;
   peopleEvent?: string;
   specialEvents?: SpecialEvent[];
@@ -295,11 +296,96 @@ function tone(delta: Partial<Stats>) {
   return "gain";
 }
 
+function balancedDelta(delta: Partial<Stats>): Partial<Stats> {
+  const hope = delta.hope;
+  return {
+    ...delta,
+    hope: hope !== undefined && hope < -1 ? hope + 1 : hope,
+  };
+}
+
+function illustrationFor(title: string) {
+  if (/里正|征粮|官府|县城|朝廷/.test(title)) return 0;
+  if (/邻居|孩子|粮|肉/.test(title)) return 1;
+  if (/母亲|草药|山/.test(title)) return 2;
+  if (/女儿|女孩|卖/.test(title)) return 3;
+  if (/通缉|犯人|柴房|庇护/.test(title)) return 4;
+  return 5;
+}
+
+function ConsequenceIllustration({ scene }: { scene: number }) {
+  return (
+    <div className={`consequence-art scene-${scene}`} aria-label="这次选择之后的场景插图">
+      <svg viewBox="0 0 720 300" role="img" aria-hidden="true">
+        <path className="art-sky" d="M0 0h720v300H0z" />
+        <path className="art-hills" d="M0 196 92 123l68 54 88-105 96 111 72-78 95 83 83-69 126 88v93H0z" />
+        <circle className="art-moon" cx="610" cy="58" r="27" />
+        <path className="art-ground" d="M0 224c122-35 221 25 345-2 119-27 227-5 375 20v58H0z" />
+
+        {scene === 0 && <>
+          <path className="art-building" d="M32 120h235v112H32zM20 120l130-62 132 62" />
+          <path className="art-door" d="M72 151h62v81H72z" />
+          <path className="art-paper" d="M410 92h86v105h-86z" />
+          <circle className="art-seal" cx="470" cy="166" r="18" />
+          <path className="art-person" d="M336 104c0 18-24 18-24 0s24-18 24 0Zm-12 17-25 91h52zM560 114c0 17-23 17-23 0s23-17 23 0Zm-12 17-27 82h52z" />
+          <path className="art-line" d="M367 205h184M389 205l18-58m-18 58-18-58M407 172h-36" />
+          <path className="art-grain" d="M205 178q30-37 60 0v55h-60zM259 184q28-32 56 0v49h-56z" />
+        </>}
+
+        {scene === 1 && <>
+          <path className="art-building" d="M400 102h260v137H400zM380 103l150-73 150 73" />
+          <path className="art-door" d="M435 139h76v100h-76z" />
+          <path className="art-person" d="M258 109c0 20-28 20-28 0s28-20 28 0Zm-14 20-38 105h76zM346 151c0 14-20 14-20 0s20-14 20 0Zm-10 15-28 70h56z" />
+          <path className="art-line" d="M273 174q42 20 70 1" />
+          <path className="art-bowl" d="M287 174q28 31 56 0z" />
+          <path className="art-grain" d="m146 246 45-16 38 23-45 20z" />
+        </>}
+
+        {scene === 2 && <>
+          <path className="art-mountain" d="m0 211 176-171 110 123 94-106 139 166M109 106l67-66 39 44" />
+          <path className="art-person" d="M484 117c0 20-27 20-27 0s27-20 27 0Zm-14 18-42 104h82z" />
+          <path className="art-line" d="m451 166-52 67m84-72 42 65M525 226l24-83" />
+          <path className="art-herb" d="M550 221q-23-25 1-41m0 26q22-24 35-3m-35-8q-18-27-34-14" />
+          <path className="art-wind" d="M315 101q70-29 117 0M269 139q63-25 111 2" />
+        </>}
+
+        {scene === 3 && <>
+          <path className="art-stall" d="M70 102h227v124H70zM47 102h273l-31-49H82z" />
+          <path className="art-line" d="M112 143h141M112 173h141" />
+          <path className="art-person" d="M428 104c0 19-27 19-27 0s27-19 27 0Zm-14 17-40 111h80zM518 151c0 14-20 14-20 0s20-14 20 0Zm-10 15-27 68h54zM635 125c0 17-24 17-24 0s24-17 24 0Zm-12 17-33 91h66z" />
+          <path className="art-line" d="M442 156h60M592 178l-73 7" />
+          <path className="art-grain" d="M180 194q28-31 56 0v38h-56z" />
+        </>}
+
+        {scene === 4 && <>
+          <path className="art-building" d="M65 99h302v145H65zM43 99 218 32 391 99" />
+          <path className="art-door" d="M239 130h87v114h-87z" />
+          <path className="art-person fugitive" d="M293 151c0 15-21 15-21 0s21-15 21 0Zm-11 15-30 74h61zM495 112c0 18-25 18-25 0s25-18 25 0Zm-13 17-36 108h72zM621 126c0 17-23 17-23 0s23-17 23 0Zm-12 16-32 94h66z" />
+          <path className="art-torch" d="M516 151v73m0-74q-22-26 0-48 23 22 0 48ZM643 157v68m0-68q-19-25 0-44 21 20 0 44Z" />
+          <path className="art-paper" d="M168 163h50v65h-50z" />
+        </>}
+
+        {scene === 5 && <>
+          <path className="art-tower" d="M570 73h82v165h-82zM547 73h128l-26-34h-76zM589 106h44v38h-44z" />
+          {[140, 218, 298, 380, 462].map((x, i) => <g key={x}>
+            <circle className="art-person" cx={x} cy={133 + (i % 2) * 13} r="14" />
+            <path className="art-person" d={`M${x} ${150 + (i % 2) * 13}l-37 89h74z`} />
+          </g>)}
+          <path className="art-fire" d="M309 246q-36-31 4-73-1 28 19 34 19-35 31-44 24 54-10 83z" />
+          <path className="art-line" d="m111 230 4-135m-28 26 28-26 25 29m363 107 15-135m-32 34 32-34 17 36" />
+        </>}
+      </svg>
+      <span>选择之后 · {["征粮", "饥邻", "雪山", "卖女", "藏匿", "村火"][scene] ?? "余波"}</span>
+    </div>
+  );
+}
+
 function CostMarks({ delta, result = false }: { delta: Partial<Stats>; result?: boolean }) {
+  const displayedDelta = balancedDelta(delta);
   return (
     <span className="delta-list">
       {(Object.keys(resourceMeta) as Resource[]).map((key) => {
-        const value = delta[key] ?? 0;
+        const value = displayedDelta[key] ?? 0;
         if (!value) return null;
         const severity = Math.abs(value) >= 3 ? "大幅" : Math.abs(value) === 2 ? "明显" : "";
         return (
@@ -357,9 +443,10 @@ export default function Home() {
   };
 
   const applyStats = (delta: Partial<Stats>) => {
+    const adjustedDelta = balancedDelta(delta);
     const next = { ...stats };
-    (Object.keys(delta) as Resource[]).forEach((key) => {
-      next[key] = Math.max(0, next[key] + (delta[key] ?? 0));
+    (Object.keys(adjustedDelta) as Resource[]).forEach((key) => {
+      next[key] = Math.max(0, next[key] + (adjustedDelta[key] ?? 0));
     });
     setStats(next);
     return next;
@@ -488,7 +575,7 @@ export default function Home() {
     setScores(nextScores);
     setLog((old) => [...old.slice(-5), choice.text]);
     const aided = resolveRouteAid(rawStats, nextFlags, nextScores);
-    let next = decideNext(aided.stats, nextFlags, nextScores);
+    const next = decideNext(aided.stats, nextFlags, nextScores);
     const specialEvents = [...aided.events];
 
     if (next === "collective") {
@@ -511,6 +598,7 @@ export default function Home() {
       outcome: choice.outcome,
       delta: choice.delta,
       next,
+      illustration: illustrationFor(question?.title ?? ""),
       item: choice.item,
       peopleEvent,
       specialEvents,
@@ -574,6 +662,7 @@ export default function Home() {
       outcome: choice.outcome,
       delta: choice.delta,
       next,
+      illustration: choiceIndex === 0 ? 1 : 5,
       peopleEvent,
       specialEvents: aided.events,
     });
@@ -729,6 +818,7 @@ export default function Home() {
         <section className="consequence panel">
           <p className="kicker">事情随后变成这样</p>
           <h1>{pending.title}</h1>
+          <ConsequenceIllustration scene={pending.illustration} />
           <div className="dialogue-card">
             <span className="dialogue-mark">“</span>
             <p>{pending.outcome}</p>
