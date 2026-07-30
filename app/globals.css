@@ -87,14 +87,14 @@ button:focus-visible { outline: 2px solid #e7e1d4; outline-offset: 3px; }
 .role-setup > .kicker { margin-bottom: 24px; }
 .role-card { display: grid; grid-template-columns: minmax(280px, .82fr) minmax(360px, 1.18fr); min-height: 520px; overflow: hidden; text-align: left; border: 1px solid #42443d; background: #171915; box-shadow: 0 28px 80px rgba(0,0,0,.34); }
 .role-portrait { position: relative; min-height: 520px; overflow: hidden; background: #0e0f0d; isolation: isolate; }
-.role-portrait img { width: 100%; height: 100%; object-fit: cover; object-position: 52% 24%; filter: grayscale(1) contrast(1.72) brightness(.65) sepia(.28); transform: scale(1.02); transition: filter .8s ease, transform 1.1s ease; }
+.role-portrait img { width: 100%; height: 100%; object-fit: cover; object-position: 52% 24%; filter: contrast(1.16) saturate(.68) brightness(.78) sepia(.12); transform: scale(1.02); transition: filter .8s ease, transform 1.1s ease; }
 .role-portrait::before { content: ""; position: absolute; z-index: 2; inset: 0; pointer-events: none; background: repeating-linear-gradient(9deg, rgba(218,210,194,.11) 0 1px, transparent 2px 7px), radial-gradient(circle at 55% 32%, transparent 0 20%, rgba(10,11,9,.72) 73%); mix-blend-mode: screen; }
 .role-portrait::after { content: ""; position: absolute; z-index: 3; inset: 0; pointer-events: none; border: 12px solid rgba(16,17,14,.45); box-shadow: inset 0 0 80px #0c0d0b; }
 .role-portrait small { position: absolute; left: 19px; bottom: 17px; z-index: 5; padding: 5px 8px; color: #b9aa80; border: 1px solid rgba(213,195,136,.28); background: rgba(10,11,9,.8); font: 10px system-ui, sans-serif; letter-spacing: .16em; }
 .role-shuffle { position: absolute; z-index: 4; inset: 0; display: grid; place-items: center; color: #d3cbbd; background: rgba(13,14,12,.9); transition: opacity .55s ease; }
 .role-shuffle span { font-size: 76px; font-weight: 300; letter-spacing: .12em; }
 .role-rolling .role-shuffle span { font: 13px system-ui, sans-serif; letter-spacing: .34em; animation: role-flicker .18s steps(2) infinite; }
-.role-revealed .role-portrait img { filter: grayscale(1) contrast(1.82) brightness(.72) sepia(.4); transform: scale(1); }
+.role-revealed .role-portrait img { filter: contrast(1.2) saturate(.72) brightness(.84) sepia(.14); transform: scale(1); }
 .role-copy { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: clamp(36px, 6vw, 70px); background: radial-gradient(circle at 85% 15%, rgba(197,168,75,.055), transparent 34%), linear-gradient(145deg, rgba(255,255,255,.025), transparent 52%); }
 .role-copy h1 { margin: 24px 0; font-size: clamp(52px, 7vw, 78px); font-weight: 400; line-height: 1.02; letter-spacing: -.04em; }
 .role-copy > p:not(.eyebrow) { margin: 0 0 34px; color: #aba69b; font-size: 17px; line-height: 1.9; }

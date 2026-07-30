@@ -814,8 +814,8 @@ export default function Home() {
                 <>
                   {/* Vite serves this project-local portrait directly; Next Image is not used by this build. */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`${import.meta.env.BASE_URL}tong-rui-reference.jpg`} alt="童睿的木刻风人物像" />
-                  <small>方头村 · 木刻照影</small>
+                  <img src={`${import.meta.env.BASE_URL}tong-rui-ancient.png`} alt="身穿古代粗布衣的童睿" />
+                  <small>童睿 · 方头村户主</small>
                 </>
               )}
               {rolePhase !== "revealed" && (
