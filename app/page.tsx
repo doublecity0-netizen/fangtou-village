@@ -5,8 +5,10 @@ import { useState } from "react";
 type Resource = "food" | "people" | "hope";
 type Stats = Record<Resource, number>;
 type Stance = "submit" | "kind" | "resist";
-type RouteFlag = "helpedChild" | "shelteredFugitive" | "shelteredGirl" | "shelteredNeighbor";
-type NextStep = "next" | "collective" | "sacrifice" | "obedient" | "solidarity" | "returned" | "collapse" | "hatchet" | "village";
+type CharacterId = "tongrui" | "ouyang" | "doudou";
+type Ability = "underworld" | "dogsHealed" | "fairyBeans";
+type RouteFlag = "helpedChild" | "shelteredFugitive" | "shelteredGirl" | "shelteredNeighbor" | "motherGone";
+type NextStep = "next" | "collective" | "sacrifice" | "obedient" | "solidarity" | "returned" | "collapse" | "hatchet" | "village" | "despot";
 
 type Choice = {
   text: string;
@@ -17,6 +19,13 @@ type Choice = {
   item?: string;
   requiresItem?: boolean;
   followup?: "neighbor";
+  onlyCharacter?: CharacterId;
+  requiresAbility?: Ability;
+  grantsAbility?: Ability;
+  moneyCost?: number;
+  meatGain?: number;
+  moneyGain?: number;
+  peopleTarget?: string;
 };
 
 type Question = {
@@ -25,6 +34,9 @@ type Question = {
   title: string;
   body: string;
   choices: Choice[];
+  onlyCharacter?: CharacterId;
+  requiresFlag?: RouteFlag;
+  blockedByFlag?: RouteFlag;
 };
 
 type PendingConsequence = {
@@ -36,6 +48,7 @@ type PendingConsequence = {
   item?: string;
   peopleEvent?: string;
   specialEvents?: SpecialEvent[];
+  holdIndex?: boolean;
 };
 
 type SpecialEvent = {
@@ -59,6 +72,48 @@ const resourceMeta: Record<Resource, { label: string; unit: string }> = {
   hope: { label: "幸福", unit: "点" },
 };
 
+const characters: Record<CharacterId, {
+  name: string;
+  role: string;
+  portrait: string;
+  description: string;
+  perk: string;
+  initial: Stats;
+  meat: number;
+  money: number;
+}> = {
+  tongrui: {
+    name: "童睿",
+    role: "方家户主",
+    portrait: "tong-rui-ancient.webp",
+    description: "八口之家都在等他做决定。",
+    perk: "命数回环：资源耗尽时可以重生一次。",
+    initial: { food: 16, people: 8, hope: 11 },
+    meat: 0,
+    money: 0,
+  },
+  ouyang: {
+    name: "欧阳承平",
+    role: "方头村猎户",
+    portrait: "ouyang-chengping.webp",
+    description: "六口人，两只猎犬，靠山吃山。",
+    perk: "猎户家底：自带十块肉，肉会优先代替粮食消耗。",
+    initial: { food: 11, people: 6, hope: 12 },
+    meat: 10,
+    money: 0,
+  },
+  doudou: {
+    name: "袁豆豆",
+    role: "逃荒来的账房女",
+    portrait: "yuan-doudou.webp",
+    description: "她知道钱在太平年和灾年分别值什么。",
+    perk: "碎银傍身：可以花钱向里正换粮。",
+    initial: { food: 12, people: 7, hope: 13 },
+    meat: 0,
+    money: 8,
+  },
+};
+
 const questions: Question[] = [
   {
     cycle: "第一轮 · 人都还在",
@@ -67,8 +122,19 @@ const questions: Question[] = [
     body: "里正把盖着县衙红印的征粮令摊在桌上：朝廷有命，冬粮再加两成，今日称走。两个差役已经堵住门，秤钩挂在你家粮袋上。",
     choices: [
       { text: "照令打开明仓，请他们过秤", delta: { food: -2 }, stance: "submit", outcome: "里正专挑最沉的粮袋称走，临走还用刀背敲了敲土墙。他夸你懂朝廷规矩。孩子盯着空出来的墙角，没有问晚饭。" },
-      { text: "只认明仓，咬死家里再没有粮", delta: { food: -1, hope: -2 }, stance: "resist", outcome: "差役翻遍灶台和床底，刀尖几次贴着藏暗粮的夹墙划过。人走以后，全家仍不敢说话，仿佛墙里的粮会自己发出声音。" },
-      { text: "当面问清朝廷的命令为何年年加码", delta: { food: -1, people: -1, hope: -4 }, stance: "resist", outcome: "里正没有回答，只笑着走了。夜里门外一直有脚步声，全家抱着被子不敢睡。父亲惊厥过去，天亮时身体已经凉了；慌乱中，灶上的粥也烧干了。" },
+      { text: "只认明仓，咬死家里再没有粮", delta: { hope: -2 }, stance: "resist", outcome: "差役翻遍灶台和床底，刀尖几次贴着藏暗粮的夹墙划过。人走以后，全家仍不敢说话，仿佛墙里的粮会自己发出声音。" },
+      { text: "当面问清朝廷的命令为何年年加码", delta: { people: -1, hope: -3 }, stance: "resist", outcome: "里正没有回答，只笑着走了。夜里门外一直有脚步声，全家抱着被子不敢睡。父亲惊厥过去，天亮时身体已经凉了；慌乱中，灶上的粥也烧干了。" },
+    ],
+  },
+  {
+    cycle: "第一轮 · 人都还在",
+    eyebrow: "腊月 · 初三",
+    title: "我是不是要当这乱世的狗",
+    body: "村里的地痞堵在后巷。他们说童睿有脑子、有家底，只要肯替官府做脏事，往后便能吃别人不敢吃的肉。",
+    onlyCharacter: "tongrui",
+    choices: [
+      { text: "把门关上：人活着不能只剩一张嘴", delta: { hope: 1 }, stance: "kind", outcome: "地痞在门外笑了很久，最后骂你是个饿死也要端着的人。童睿没有回嘴，只把门闩插得更紧。" },
+      { text: "我有能力吃肉，我不该忍辱负重", delta: { food: 10, people: 5, hope: 20 }, stance: "resist", grantsAbility: "underworld", outcome: "五个地痞带着棍棒住进院里，叫童睿一声“大哥”。粮仓突然满了，屋里也热闹起来；可每一双新筷子，都指向村里更穷的人家。" },
     ],
   },
   {
@@ -79,7 +145,8 @@ const questions: Question[] = [
     choices: [
       { text: "自家的米缸也见底，关上门", delta: { hope: -2 }, stance: "submit", outcome: "门外的影子停了很久才离开。晚上你听见隔墙有人把空碗摔碎，又一片片捡了起来。" },
       { text: "送去三升米，把孩子接来烤火", delta: { food: -2 }, stance: "kind", flag: "helpedChild", outcome: "孩子吃得太急，把第一口粥全吐了出来。母亲替他擦干净，又盛了半碗。你家的米缸一眼就能看见底。" },
-      { text: "带邻居去截下官仓的运粮车", delta: { people: -1, food: -1, hope: -2 }, stance: "resist", flag: "helpedChild", outcome: "你们抢回两袋粮，却有人倒在车轮下面。粮刚分完，县城方向就亮起了搜捕的火把。" },
+      { text: "带邻居去截下官仓的运粮车", delta: { people: -1, food: 2 }, stance: "resist", flag: "helpedChild", outcome: "你们抢回两袋粮，却有人倒在车轮下面。粮刚分完，县城方向就亮起了搜捕的火把。" },
+      { text: "命令地痞踹开穷户的门，把粮搬回来", delta: { food: 5, people: 1, hope: 2 }, stance: "submit", requiresAbility: "underworld", outcome: "地痞从比你家更空的米缸里刮出最后一把糠，还押来一个不敢回家的年轻人。童睿吃上热粥，却第一次发现棍棒也需要天天喂饱。" },
     ],
   },
   {
@@ -88,9 +155,20 @@ const questions: Question[] = [
     title: "母亲咳了一整夜",
     body: "母亲说山阴还有冻不死的草药。她一个人去，家里就能少分一碗饭，也许还能带药回来。",
     choices: [
-      { text: "给她裹上旧棉袄，让她天亮就走", delta: { people: -1, hope: -2 }, stance: "submit", outcome: "雪到午后便封了山。母亲没有回来。那件旧棉袄后来挂在山口的枯枝上，袖子朝着村子的方向。" },
-      { text: "把门闩插上，不许她出去", delta: { food: -1, hope: -1 }, stance: "kind", outcome: "母亲在炕上咳得更重，却还在。你把自己那碗粥推给她，假装已经吃过。" },
-      { text: "陪她进山，摸黑也要把药找到", delta: { food: -2, people: -1, hope: 1 }, stance: "resist", outcome: "你们找到一小把苦根。回程时堂弟跌进雪沟，直到第二天才被人拖回来。他没能醒，母亲的咳嗽却轻了一些。" },
+      { text: "给她裹上旧棉袄，让她天亮就走", delta: { people: -1 }, stance: "submit", flag: "motherGone", peopleTarget: "妈妈", outcome: "雪到午后便封了山。母亲没有回来。那件旧棉袄后来挂在山口的枯枝上，袖子朝着村子的方向。" },
+      { text: "把门闩插上，不许她出去", delta: { food: -1 }, stance: "kind", outcome: "母亲在炕上咳得更重，却还在。你把自己那碗粥推给她，假装已经吃过。" },
+      { text: "陪她进山，摸黑也要把药找到", delta: { people: -1, hope: 1 }, stance: "resist", peopleTarget: "堂哥", outcome: "你们找到一小把苦根。回程时堂弟跌进雪沟，直到第二天才被人拖回来。他没能醒，母亲的咳嗽却轻了一些。" },
+    ],
+  },
+  {
+    cycle: "第一轮 · 猎犬还在叫",
+    eyebrow: "腊月 · 初九",
+    title: "两只猎犬一同病了",
+    body: "黑耳和黄尾趴在灶边发抖。村里人说灾年不该拿粮救狗，可欧阳承平知道，猎犬活着，雪山里就不只有死人。",
+    onlyCharacter: "ouyang",
+    choices: [
+      { text: "省下药和粮，让它们自己熬", delta: { hope: -1 }, stance: "submit", outcome: "黄尾没熬过夜。黑耳活了下来，却再也不肯离开空狗窝。" },
+      { text: "拿肉汤和草药救治两只猎犬", delta: { food: -2, hope: 1 }, stance: "kind", grantsAbility: "dogsHealed", outcome: "两只狗轮流吐了一夜，天亮后终于能站起来。黑耳把鼻子贴在门缝上，已经重新闻见雪里的活物。" },
     ],
   },
   {
@@ -111,8 +189,30 @@ const questions: Question[] = [
     body: "全村只剩东井还有水。井绳断在最冷的一夜，里正说谁家出人下井，谁家就先打水。",
     choices: [
       { text: "让家里最瘦的人下去接绳", delta: { people: -1 }, stance: "submit", outcome: "绳接上了，人却没上来。井水从此有一点铁锈味，大家都说是井壁的缘故。" },
-      { text: "拆门板做绞盘，轮流取水", delta: { food: -1, hope: -1 }, stance: "kind", outcome: "门板没了，寒风整夜灌进屋。井水总算每家都分到一点，没有人说是谁先喝。" },
+      { text: "拆门板做绞盘，轮流取水", delta: { food: -1 }, stance: "kind", outcome: "门板没了，寒风整夜灌进屋。井水总算每家都分到一点，没有人说是谁先喝。" },
       { text: "封井，逼里正交出他家的水缸", delta: { hope: -3 }, stance: "resist", outcome: "里正交了水，第二天告示上却多了三个“带头闹事”的名字。第一个就是你。" },
+    ],
+  },
+  {
+    cycle: "第一轮 · 人都还在",
+    eyebrow: "腊月 · 十五",
+    title: "冻河上卡住一条粮船",
+    body: "押船的官差去村里找人凿冰，只留一个老卒守着。船舱里全是本县交上去、准备运走的冬粮。",
+    choices: [
+      { text: "帮官差凿开冰，让粮船尽快离村", delta: { people: -1 }, stance: "submit", outcome: "冰开时有人掉进河里。粮船顺水而去，老卒说会替方头村记下一笔功劳。" },
+      { text: "趁夜在船底凿洞，让粮袋漂回岸边", delta: { food: 4 }, stance: "resist", outcome: "几十袋粮泡了水，却仍能煮粥。第二天官差封了河，村里第一次有人吃饱，也第一次有人被列进死罪名单。" },
+      { text: "让猎犬沿河追野兔，不碰官粮", delta: { food: 4, hope: 2 }, stance: "kind", onlyCharacter: "ouyang", requiresAbility: "dogsHealed", meatGain: 3, outcome: "黑耳和黄尾追出三只雪兔。欧阳承平没有碰官船，猎犬却替六口人找回了久违的肉味。" },
+    ],
+  },
+  {
+    cycle: "第一轮 · 人都还在",
+    eyebrow: "腊月 · 十六",
+    title: "里正说银子仍然值钱",
+    body: "里正私下留了一袋细粮，只同还相信银子的人做买卖。灾民围在门外，他先看见了袁豆豆袖里的钱。",
+    onlyCharacter: "doudou",
+    choices: [
+      { text: "花两枚钱换回五斗粮", delta: { food: 5 }, stance: "submit", moneyCost: 2, outcome: "银钱落进里正袖里，细粮进了袁豆豆的袋子。门外的人看着这场买卖，终于明白规矩只替还有钱的人开门。" },
+      { text: "不买，让他留着银子和骂名", delta: { hope: 1 }, stance: "resist", outcome: "袁豆豆把钱重新缝进袖口。里正笑她不懂行情，门外却有人第一次朝她点头。" },
     ],
   },
   {
@@ -122,8 +222,8 @@ const questions: Question[] = [
     body: "他带着绳索进门，直接说：每户再交一袋粮。交不出的，拿人抵。",
     choices: [
       { text: "拆开藏粮的墙，把最好的交出去", delta: { food: -2 }, stance: "submit", outcome: "里正用刀背敲了敲墙，确认没有夹层才走。你听见他在院外说：这家还能再挤一次。" },
-      { text: "拖到天黑，谎称粮在亲戚家", delta: { food: -1, hope: -2 }, stance: "kind", outcome: "差役坐在门口等了一天。孩子连咳嗽都用被子捂住。天黑后他们拿走口粮，也记下了你的名字。" },
-      { text: "关门落闩，谁也不交", delta: { people: -1, hope: -3 }, stance: "resist", outcome: "门撑了半刻钟。混乱里有人被拖走，剩下的人一夜没敢点灯。墙上留下许多刀砍的白印。" },
+      { text: "拖到天黑，谎称粮在亲戚家", delta: { hope: -2 }, stance: "kind", outcome: "差役坐在门口等了一天。孩子连咳嗽都用被子捂住。天黑后他们拿走口粮，也记下了你的名字。" },
+      { text: "关门落闩，谁也不交", delta: { people: -1 }, stance: "resist", outcome: "门撑了半刻钟。混乱里有人被拖走，剩下的人一夜没敢点灯。墙上留下许多刀砍的白印。" },
     ],
   },
   {
@@ -135,6 +235,18 @@ const questions: Question[] = [
       { text: "告诉他，上次借的还没有还", delta: { hope: -2 }, stance: "submit", outcome: "邻居把碗藏进怀里，说自己只是走错了门。隔墙那边从此再也没有孩子的声音。" },
       { text: "把最后一把细粮倒进他的碗", delta: { food: -2 }, stance: "kind", flag: "helpedChild", outcome: "邻居看着那把米，忽然蹲下哭了。他说孩子昨天就不在了，可自己还是习惯来替他讨饭。" },
       { text: "敲锣叫来全巷，把剩粮放在一处", delta: { food: -2, people: -1, hope: 1 }, stance: "resist", flag: "helpedChild", outcome: "有人藏粮被发现，也有人第一次承认家里已经断炊。分粮时一个老人悄悄倒下，锣声却传到了下一条巷子。" },
+      { text: "让地痞去下一条巷子，把能吃的都带回来", delta: { food: 5, people: 1, hope: 2 }, stance: "submit", requiresAbility: "underworld", outcome: "棍棒比空碗更快。地痞押回一个无处可去的人，也带回几袋掺沙的粮。院里有人欢呼，隔墙却开始有人磨刀。" },
+    ],
+  },
+  {
+    cycle: "第二轮 · 山里有神仙",
+    eyebrow: "腊月 · 二十",
+    title: "老神仙递来一碗符水",
+    body: "袁豆豆在山路上遇见一个白胡子老人。他说这碗符水喝下去可能会死，也可能从此不再挨饿。",
+    onlyCharacter: "doudou",
+    choices: [
+      { text: "不拿命赌一碗来历不明的水", delta: { hope: -1 }, stance: "submit", outcome: "老人端着碗走进雪雾。袁豆豆后来才闻到，那所谓符水其实只是白粥的香气。" },
+      { text: "喝下符水，死也做个饱死鬼", delta: { food: 3, hope: 3 }, stance: "resist", grantsAbility: "fairyBeans", outcome: "符水入口，分明是一碗温热白粥。老人又给她一碗豆子，让她夜里放在门外。第二天，碗里果然又有白粥和能吃的豆子。" },
     ],
   },
   {
@@ -142,10 +254,12 @@ const questions: Question[] = [
     eyebrow: "腊月 · 廿一",
     title: "母亲又提起那座山",
     body: "咳嗽已经带血。母亲说，上次没走成，这次再不去就只会白白吃掉大家的粮。",
+    blockedByFlag: "motherGone",
     choices: [
-      { text: "这次不再拦她", delta: { people: -1, hope: -3 }, stance: "submit", outcome: "她走得很轻，像怕吵醒谁。你在枕边发现她省下的半块饼，硬得像一块石头。" },
-      { text: "烧掉她的草鞋，让她无路可走", delta: { food: -1, hope: -2 }, stance: "kind", outcome: "屋里多了一点火，却没人觉得暖。母亲看着自己的脚，很久没有再说话。" },
-      { text: "全家轮流背她，去山里找药", delta: { food: -1, people: -1, hope: 1 }, stance: "resist", outcome: "药找到了，背她的人却冻伤了一双腿。这个冬天，他再不能出门干活。" },
+      { text: "这次不再拦她", delta: { people: -1 }, stance: "submit", flag: "motherGone", peopleTarget: "妈妈", outcome: "她走得很轻，像怕吵醒谁。你在枕边发现她省下的半块饼，硬得像一块石头。" },
+      { text: "烧掉她的草鞋，让她无路可走", delta: { hope: -2 }, stance: "kind", outcome: "屋里多了一点火，却没人觉得暖。母亲看着自己的脚，很久没有再说话。" },
+      { text: "全家轮流背她，去山里找药", delta: { people: -1, hope: 1 }, stance: "resist", peopleTarget: "堂哥", outcome: "药找到了，背她的人却冻伤了一双腿。这个冬天，他再不能出门干活；母亲被平安背回了家。" },
+      { text: "把神仙豆和空碗放在门外", delta: { food: 4, hope: 2 }, stance: "kind", requiresAbility: "fairyBeans", outcome: "天亮时碗里盛着白粥，豆子也重新满了。母亲喝下半碗，咳嗽第一次没有带血；袁豆豆开始相信，有些神仙只是比别人多留了一口饭。" },
     ],
   },
   {
@@ -156,18 +270,29 @@ const questions: Question[] = [
     choices: [
       { text: "让他给老人量，免得以后措手不及", delta: { hope: -3 }, stance: "submit", outcome: "尺子贴上母亲肩膀时，她停止了咳嗽。当天夜里，她把自己的口粮推回锅边。" },
       { text: "拿粮换木料，把棺材先做成柴", delta: { food: -2, hope: 1 }, stance: "kind", outcome: "木板在灶里烧了半夜。第二天棺材匠死在路边，怀里还抱着那把尺。" },
-      { text: "把尺折断，叫他去量县衙的大门", delta: { people: -1, hope: -2 }, stance: "resist", outcome: "棺材匠笑了一声。三天后他被吊在村口，胸前挂着半截断尺。" },
+      { text: "把尺折断，叫他去量县衙的大门", delta: { people: -1 }, stance: "resist", outcome: "棺材匠笑了一声。三天后他被吊在村口，胸前挂着半截断尺。" },
     ],
   },
   {
     cycle: "第二轮 · 门越敲越响",
     eyebrow: "腊月 · 廿五",
+    title: "祠堂只剩最后一捆柴",
+    body: "族老说这捆柴要留着守祖宗牌位。祠堂外却躺着三个冻僵的外乡人，其中一个还在喘气。",
+    choices: [
+      { text: "祖宗的火不能断，把祠堂门关上", delta: { hope: -2 }, stance: "submit", outcome: "香火整夜没灭。清晨开门时，台阶上只剩三个被雪盖住的人形。" },
+      { text: "拆下供桌生火，先把活人救醒", delta: { food: -1, people: 2 }, stance: "kind", outcome: "供桌烧得很旺，两个人醒了过来。他们不会认方家的祖宗，却会劈柴、补墙，也记得是谁开了门。" },
+      { text: "让地痞占下祠堂，向每个烤火的人收粮", delta: { food: 4, hope: 2 }, stance: "submit", requiresAbility: "underworld", outcome: "祠堂成了童睿的地盘。火边的人交出最后一点粮，地痞笑着数袋子；祖宗牌位被烟熏黑，没人敢抬头。" },
+    ],
+  },
+  {
+    cycle: "第二轮 · 门越敲越响",
+    eyebrow: "腊月 · 廿六",
     title: "柴房外的通缉犯",
     body: "一个被朝廷通缉的人倒在门前。他烧过催税的册子，只求藏一夜。窝藏者，全家同罪。",
     choices: [
       { text: "给一碗水，然后指明去县城的路", delta: { hope: -2 }, stance: "submit", outcome: "他听懂了你的意思，把水慢慢喝完。天亮后，县城门口多挂了一颗头。" },
       { text: "藏进柴房，把全家的命押在门闩上", delta: { food: -1, people: -1 }, stance: "kind", flag: "shelteredFugitive", item: "通缉令背面的暗号", outcome: "差役搜到灶间时，柴房里一点声音也没有。搜查结束后，他从通缉令背面抄下一句暗号交给你：活人不是户册上的数。" },
-      { text: "解开他的绳，连夜去烧剩下的账册", delta: { food: -3, hope: -3 }, stance: "resist", flag: "shelteredFugitive", item: "通缉令背面的暗号", outcome: "火从账房烧到税册库。你们踩着结冰的河回来时，身后已经响起追兵的马蹄。他把暗号塞进你手里，说它能让一些门打开。" },
+      { text: "解开他的绳，连夜去烧剩下的账册", delta: { hope: -3 }, stance: "resist", flag: "shelteredFugitive", item: "通缉令背面的暗号", outcome: "火从账房烧到税册库。你们踩着结冰的河回来时，身后已经响起追兵的马蹄。他把暗号塞进你手里，说它能让一些门打开。" },
     ],
   },
   {
@@ -208,6 +333,7 @@ const questions: Question[] = [
     eyebrow: "除夕 · 清晨",
     title: "山路上的药篮",
     body: "有人在山口捡到母亲的药篮。里面有一把新挖的苦根，篮底压着半块她一直没舍得吃的饼。",
+    requiresFlag: "motherGone",
     choices: [
       { text: "人没回来，药也没有用了", delta: { hope: -3 }, stance: "submit", outcome: "你把药篮扔进灶里。火烧得很旺，饼却从灰里滚了出来，没人敢捡。" },
       { text: "带人沿脚印进山，无论如何找她", delta: { food: -2, people: -1 }, stance: "kind", outcome: "你们找到一处塌雪。挖到天黑，只挖出那件旧棉袄。回村时又少了一个人。" },
@@ -273,18 +399,37 @@ const villageActions = [
   { label: "向县城求援，请求减税", delta: { food: -2, hope: -2 }, result: "求援的人带回一张新告示：抗税者斩。告示背后，是官兵今日的行军路线。" },
 ];
 
-const household = [
-  { name: "爸爸", note: "撑着这个家的老人" },
-  { name: "妈妈", note: "咳嗽已经拖了很久" },
-  { name: "堂哥", note: "家里最能出力的人" },
-  { name: "哥哥", note: "守门，也守着暗仓" },
-  { name: "老婆", note: "每天最后一个放下碗" },
-  { name: "嫂子", note: "会把糠也煮得像饭" },
-  { name: "侄女", note: "已经学会说自己不饿" },
-  { name: "儿子", note: "还不知道太平是什么意思" },
-];
+const households: Record<CharacterId, { name: string; note: string }[]> = {
+  tongrui: [
+    { name: "爸爸", note: "撑着这个家的老人" },
+    { name: "妈妈", note: "咳嗽已经拖了很久" },
+    { name: "堂哥", note: "家里最能出力的人" },
+    { name: "哥哥", note: "守门，也守着暗仓" },
+    { name: "老婆", note: "每天最后一个放下碗" },
+    { name: "嫂子", note: "会把糠也煮得像饭" },
+    { name: "侄女", note: "已经学会说自己不饿" },
+    { name: "儿子", note: "还不知道太平是什么意思" },
+  ],
+  ouyang: [
+    { name: "欧阳承平", note: "猎户，也是这一家的主心骨" },
+    { name: "父亲", note: "会修弓，也会看风雪" },
+    { name: "母亲", note: "守着肉干和药罐" },
+    { name: "妻子", note: "能在雪地辨出兽踪" },
+    { name: "弟弟", note: "第一次独自拉开猎弓" },
+    { name: "侄子", note: "负责喂黑耳和黄尾" },
+  ],
+  doudou: [
+    { name: "袁豆豆", note: "懂账，也懂银钱什么时候会失效" },
+    { name: "父亲", note: "逃荒路上伤了腿" },
+    { name: "母亲", note: "把铜钱缝在旧衣里" },
+    { name: "姐姐", note: "每天最后一个喝粥" },
+    { name: "弟弟", note: "还相信县城里有粮" },
+    { name: "外婆", note: "记得上一次大灾年" },
+    { name: "小妹", note: "会把豆子一颗颗数清" },
+  ],
+};
 
-const initialHousehold = (): MemberRecord[] => household.map((person) => ({
+const initialHousehold = (character: CharacterId): MemberRecord[] => households[character].map((person) => ({
   ...person,
   status: "在家",
   statusNote: "",
@@ -401,67 +546,103 @@ function CostMarks({ delta, result = false }: { delta: Partial<Stats>; result?: 
 
 export default function Home() {
   const [screen, setScreen] = useState<"role" | "intro" | "test" | "consequence" | "sacrifice" | "ending" | "village" | "flash">("role");
-  const [rolePhase, setRolePhase] = useState<"hidden" | "rolling" | "revealed">("hidden");
+  const [selectedCharacter, setSelectedCharacter] = useState<CharacterId>("tongrui");
   const [phase, setPhase] = useState<"ordinary" | "collective">("ordinary");
   const [index, setIndex] = useState(0);
-  const [stats, setStats] = useState<Stats>({ food: 16, people: 8, hope: 11 });
-  const [flags, setFlags] = useState<Record<RouteFlag, boolean>>({ helpedChild: false, shelteredFugitive: false, shelteredGirl: false, shelteredNeighbor: false });
+  const [stats, setStats] = useState<Stats>(characters.tongrui.initial);
+  const [flags, setFlags] = useState<Record<RouteFlag, boolean>>({ helpedChild: false, shelteredFugitive: false, shelteredGirl: false, shelteredNeighbor: false, motherGone: false });
   const [scores, setScores] = useState<Record<Stance, number>>({ submit: 0, kind: 0, resist: 0 });
+  const [abilities, setAbilities] = useState<Record<Ability, boolean>>({ underworld: false, dogsHealed: false, fairyBeans: false });
+  const [specialResources, setSpecialResources] = useState({ meat: 0, money: 0 });
+  const [rebirthAvailable, setRebirthAvailable] = useState(true);
   const [log, setLog] = useState<string[]>([]);
   const [pending, setPending] = useState<PendingConsequence | null>(null);
-  const [ending, setEnding] = useState<"obedient" | "solidarity" | "collapse" | "returned" | "hatchet">("obedient");
+  const [ending, setEnding] = useState<"obedient" | "solidarity" | "collapse" | "returned" | "hatchet" | "despot">("obedient");
   const [armyArrived, setArmyArrived] = useState(false);
   const [villageNote, setVillageNote] = useState("探子说官兵一个月后才到。你本以为还有时间。");
   const [householdOpen, setHouseholdOpen] = useState(false);
-  const [memberRecords, setMemberRecords] = useState<MemberRecord[]>(initialHousehold);
+  const [memberRecords, setMemberRecords] = useState<MemberRecord[]>(initialHousehold("tongrui"));
   const [aidUsed, setAidUsed] = useState({ grain: false, song: false, collusion: false });
   const [leaderPrompt, setLeaderPrompt] = useState(false);
+  const [ouyangUnlocked, setOuyangUnlocked] = useState(() => typeof window !== "undefined" && window.localStorage.getItem("fangtou-ouyang-unlocked") === "yes");
+  const [doudouUnlocked, setDoudouUnlocked] = useState(() => typeof window !== "undefined" && window.localStorage.getItem("fangtou-completed") === "yes");
+  const [unlockPassword, setUnlockPassword] = useState("");
+  const [unlockMessage, setUnlockMessage] = useState("");
 
-  const activeQuestions = phase === "ordinary" ? questions : collectiveQuestions;
+  const character = characters[selectedCharacter];
+  const ordinaryQuestions = questions
+    .filter((entry) => !entry.onlyCharacter || entry.onlyCharacter === selectedCharacter)
+    .filter((entry) => !entry.requiresFlag || flags[entry.requiresFlag])
+    .filter((entry) => !entry.blockedByFlag || !flags[entry.blockedByFlag]);
+  const activeQuestions = phase === "ordinary" ? ordinaryQuestions : collectiveQuestions;
   const rawQuestion = activeQuestions[index];
   const question = rawQuestion ? {
     ...rawQuestion,
-    choices: rawQuestion.choices.filter((choice) => !choice.requiresItem || flags.shelteredFugitive),
+    body: rawQuestion.body.replaceAll("童睿", character.name),
+    choices: rawQuestion.choices
+      .filter((choice) => !choice.onlyCharacter || choice.onlyCharacter === selectedCharacter)
+      .filter((choice) => !choice.requiresItem || flags.shelteredFugitive)
+      .filter((choice) => !choice.requiresAbility || abilities[choice.requiresAbility])
+      .map((choice) => ({ ...choice, outcome: choice.outcome.replaceAll("童睿", character.name) })),
   } : null;
-  const total = questions.length + collectiveQuestions.length;
-  const progress = ((index + (phase === "collective" ? questions.length : 0)) / total) * 100;
+  const total = ordinaryQuestions.length + collectiveQuestions.length;
+  const progress = ((index + (phase === "collective" ? ordinaryQuestions.length : 0)) / Math.max(total, 1)) * 100;
 
-  const resetGame = (startImmediately = false) => {
+  const markCompleted = () => {
+    window.localStorage.setItem("fangtou-completed", "yes");
+    setDoudouUnlocked(true);
+  };
+
+  const beginCharacter = (nextCharacter: CharacterId, startImmediately = false) => {
+    const profile = characters[nextCharacter];
+    setSelectedCharacter(nextCharacter);
     setPhase("ordinary");
     setIndex(0);
-    setStats({ food: 16, people: 8, hope: 11 });
-    setFlags({ helpedChild: false, shelteredFugitive: false, shelteredGirl: false, shelteredNeighbor: false });
+    setStats({ ...profile.initial });
+    setFlags({ helpedChild: false, shelteredFugitive: false, shelteredGirl: false, shelteredNeighbor: false, motherGone: false });
     setScores({ submit: 0, kind: 0, resist: 0 });
+    setAbilities({ underworld: false, dogsHealed: false, fairyBeans: false });
+    setSpecialResources({ meat: profile.meat, money: profile.money });
+    setRebirthAvailable(nextCharacter === "tongrui");
     setLog([]);
     setPending(null);
     setEnding("obedient");
     setArmyArrived(false);
     setVillageNote("探子说官兵一个月后才到。你本以为还有时间。");
     setHouseholdOpen(false);
-    setMemberRecords(initialHousehold());
+    setMemberRecords(initialHousehold(nextCharacter));
     setAidUsed({ grain: false, song: false, collusion: false });
     setLeaderPrompt(false);
-    setRolePhase("hidden");
-    setScreen(startImmediately ? "test" : "role");
+    setScreen(startImmediately ? "test" : "intro");
   };
 
-  const generateCharacter = () => {
-    if (rolePhase !== "hidden") return;
-    setRolePhase("rolling");
-    const startedAt = Date.now();
-    const portrait = new Image();
-    const revealWhenReady = () => {
-      const remainingShuffleTime = Math.max(0, 700 - (Date.now() - startedAt));
-      window.setTimeout(() => setRolePhase("revealed"), remainingShuffleTime);
-    };
-    portrait.onload = revealWhenReady;
-    portrait.onerror = revealWhenReady;
-    portrait.src = `${import.meta.env.BASE_URL}tong-rui-ancient.webp`;
+  const resetGame = (startImmediately = false) => {
+    if (startImmediately) {
+      beginCharacter(selectedCharacter, true);
+      return;
+    }
+    setScreen("role");
+  };
+
+  const unlockOuyang = () => {
+    if (unlockPassword.trim() !== "方头人") {
+      setUnlockMessage("暗号不对。通关后的人，应该记得大家喊过什么。");
+      return;
+    }
+    window.localStorage.setItem("fangtou-ouyang-unlocked", "yes");
+    setOuyangUnlocked(true);
+    setUnlockPassword("");
+    setUnlockMessage("第二张户册已经解锁。名字要在选择后才会出现。");
   };
 
   const applyStats = (delta: Partial<Stats>) => {
     const adjustedDelta = balancedDelta(delta);
     const next = { ...stats };
+    if (selectedCharacter === "ouyang" && (adjustedDelta.food ?? 0) < 0 && specialResources.meat > 0) {
+      const meatUsed = Math.min(specialResources.meat, Math.abs(adjustedDelta.food ?? 0));
+      adjustedDelta.food = (adjustedDelta.food ?? 0) + meatUsed;
+      setSpecialResources((old) => ({ ...old, meat: old.meat - meatUsed }));
+    }
     (Object.keys(adjustedDelta) as Resource[]).forEach((key) => {
       next[key] = Math.max(0, next[key] + (adjustedDelta[key] ?? 0));
     });
@@ -469,22 +650,49 @@ export default function Home() {
     return next;
   };
 
-  const recordPeopleCost = (delta: Partial<Stats>, narrative: string, context: string) => {
+  const reviveTongRui = (baseStats: Stats, events: SpecialEvent[]) => {
+    if (selectedCharacter !== "tongrui" || !rebirthAvailable || (baseStats.food > 0 && baseStats.people > 0 && baseStats.hope > 0)) {
+      return baseStats;
+    }
+    const revived = {
+      food: Math.max(6, baseStats.food),
+      people: Math.max(3, baseStats.people),
+      hope: Math.max(8, baseStats.hope),
+    };
+    setRebirthAvailable(false);
+    setStats(revived);
+    events.push({
+      kind: "solidarity",
+      title: "童睿重生了一次",
+      text: "白光吞没柴刀、空锅和户册。童睿再次睁眼时，灶里还有余火，门后仍有呼吸声。命数替他挡下了一次结局，但不会再有第二次。",
+      delta: { food: 6, people: 3, hope: 8 },
+    });
+    return revived;
+  };
+
+  const recordPeopleCost = (delta: Partial<Stats>, narrative: string, context: string, explicitTarget?: string) => {
     if ((delta.people ?? 0) >= 0) return undefined;
     const available = memberRecords.filter((member) => member.status === "在家");
     if (!available.length) return "家里已经没有能从户册上划去的人了。";
 
-    const preferredName = narrative.includes("父亲") ? "爸爸"
-      : narrative.includes("母亲") || narrative.startsWith("她走") ? "妈妈"
-      : narrative.includes("堂弟") ? "堂哥"
-      : narrative.includes("孩子") ? "儿子"
-      : narrative.includes("老人") ? "爸爸"
-      : narrative.includes("分粥") ? "嫂子"
-      : narrative.includes("守夜") ? "哥哥"
-      : narrative.includes("信使") ? "堂哥"
-      : undefined;
+    const familyAlias: Record<string, string> = selectedCharacter === "tongrui"
+      ? { 爸爸: "爸爸", 妈妈: "妈妈", 堂哥: "堂哥", 孩子: "儿子", 分粥人: "嫂子", 守夜人: "哥哥" }
+      : selectedCharacter === "ouyang"
+        ? { 爸爸: "父亲", 妈妈: "母亲", 堂哥: "弟弟", 孩子: "侄子", 分粥人: "妻子", 守夜人: "弟弟" }
+        : { 爸爸: "父亲", 妈妈: "母亲", 堂哥: "姐姐", 孩子: "小妹", 分粥人: "姐姐", 守夜人: "弟弟" };
+    const preferredName = explicitTarget
+      ? (familyAlias[explicitTarget] ?? explicitTarget)
+      : (narrative.includes("堂弟") ? familyAlias.堂哥
+      : narrative.includes("父亲") ? familyAlias.爸爸
+      : narrative.includes("母亲") || narrative.startsWith("她走") ? familyAlias.妈妈
+      : narrative.includes("孩子") ? familyAlias.孩子
+      : narrative.includes("老人") ? familyAlias.爸爸
+      : narrative.includes("分粥") ? familyAlias.分粥人
+      : narrative.includes("守夜") ? familyAlias.守夜人
+      : narrative.includes("信使") ? familyAlias.堂哥
+      : undefined);
     const preferred = available.find((member) => member.name === preferredName);
-    const fallbackOrder = ["堂哥", "哥哥", "嫂子", "爸爸", "妈妈", "老婆", "侄女", "儿子"];
+    const fallbackOrder = households[selectedCharacter].slice(1).map((member) => member.name);
     const target = preferred
       ?? fallbackOrder.map((name) => available.find((member) => member.name === name)).find(Boolean)
       ?? available[0];
@@ -565,7 +773,8 @@ export default function Home() {
   const decideNext = (nextStats: Stats, nextFlags: typeof flags, nextScores: typeof scores): NextStep => {
     if (nextStats.people <= 0) return "hatchet";
     if (nextStats.food <= 0 || nextStats.hope <= 0) return "collapse";
-    if (phase === "ordinary" && index === questions.length - 1) {
+    if (phase === "ordinary" && index === activeQuestions.length - 1) {
+      if (abilities.underworld) return "despot";
       const allIn = nextScores.resist >= 5
         && nextFlags.helpedChild
         && nextFlags.shelteredGirl
@@ -584,8 +793,25 @@ export default function Home() {
   };
 
   const choose = (choice: Choice) => {
-    const rawStats = applyStats(choice.delta);
-    const peopleEvent = recordPeopleCost(choice.delta, choice.outcome, question?.title ?? "这次选择");
+    if ((choice.moneyCost ?? 0) > specialResources.money) return;
+    const underworldUpkeep = abilities.underworld ? { food: -2, hope: -3 } : {};
+    const fairyAid = abilities.fairyBeans ? { food: 2, hope: 1 } : {};
+    const totalDelta: Partial<Stats> = {
+      ...choice.delta,
+      food: (choice.delta.food ?? 0) + (underworldUpkeep.food ?? 0) + (fairyAid.food ?? 0),
+      hope: (choice.delta.hope ?? 0) + (underworldUpkeep.hope ?? 0) + (fairyAid.hope ?? 0),
+    };
+    const rawStats = applyStats(totalDelta);
+    const peopleEvent = recordPeopleCost(choice.delta, choice.outcome, question?.title ?? "这次选择", choice.peopleTarget);
+    if (choice.grantsAbility) {
+      setAbilities((old) => ({ ...old, [choice.grantsAbility as Ability]: true }));
+    }
+    if (choice.moneyCost || choice.moneyGain || choice.meatGain) {
+      setSpecialResources((old) => ({
+        meat: old.meat + (choice.meatGain ?? 0),
+        money: old.money - (choice.moneyCost ?? 0) + (choice.moneyGain ?? 0),
+      }));
+    }
     const nextFlags = { ...flags };
     if (choice.flag) nextFlags[choice.flag] = true;
     setFlags(nextFlags);
@@ -593,18 +819,47 @@ export default function Home() {
     setScores(nextScores);
     setLog((old) => [...old.slice(-5), choice.text]);
     const aided = resolveRouteAid(rawStats, nextFlags, nextScores);
-    const routeNext = decideNext(aided.stats, nextFlags, nextScores);
+    const specialEvents = [...aided.events];
+    if (abilities.underworld) {
+      specialEvents.push({
+        kind: "collusion",
+        title: "养狗也要喂肉",
+        text: "地痞吃你的粮、睡你的屋，也开始替你盯着每一扇门。童睿越有力量，就越不能容许任何人看出他的害怕。",
+        delta: underworldUpkeep,
+      });
+    }
+    if (abilities.fairyBeans) {
+      specialEvents.push({
+        kind: "grain",
+        title: "门外的碗又满了",
+        text: "清晨，袁豆豆放在门外的碗里又有白粥和豆子。没人看见老神仙来过，但一家人确实因此少挨了一顿饿。",
+        delta: fairyAid,
+      });
+    }
+    if (choice.grantsAbility) {
+      specialEvents.push({
+        kind: "solidarity",
+        title: choice.grantsAbility === "underworld" ? "能力觉醒 · 乱世之狗" : choice.grantsAbility === "dogsHealed" ? "能力觉醒 · 猎犬追踪" : "能力觉醒 · 神仙豆",
+        text: choice.grantsAbility === "underworld"
+          ? "此后部分事件会出现命令地痞抢夺的答案；代价是每轮都要供养他们，也要供养自己的恐惧。"
+          : choice.grantsAbility === "dogsHealed"
+            ? "此后山野事件会出现派猎犬捕猎的答案，肉和希望都更容易获得。"
+            : "此后部分绝粮事件会出现神仙豆的答案，门外的碗会在清晨重新装满。",
+        delta: {},
+      });
+    }
+    const resolvedStats = reviveTongRui(aided.stats, specialEvents);
+    const routeNext = decideNext(resolvedStats, nextFlags, nextScores);
     const next = choice.followup === "neighbor" && routeNext !== "collapse" && routeNext !== "hatchet"
       ? "sacrifice"
       : routeNext;
-    const specialEvents = [...aided.events];
 
     if (next === "collective") {
       const delta = { food: 5, people: 2, hope: 5 };
       setStats({
-        food: aided.stats.food + delta.food,
-        people: aided.stats.people + delta.people,
-        hope: aided.stats.hope + delta.hope,
+        food: resolvedStats.food + delta.food,
+        people: resolvedStats.people + delta.people,
+        hope: resolvedStats.hope + delta.hope,
       });
       specialEvents.push({
         kind: "solidarity",
@@ -623,6 +878,7 @@ export default function Home() {
       item: choice.item,
       peopleEvent,
       specialEvents,
+      holdIndex: choice.flag === "motherGone" && question?.title === "母亲又提起那座山",
     });
     setScreen("consequence");
   };
@@ -647,23 +903,32 @@ export default function Home() {
         setScreen("sacrifice");
         break;
       case "obedient":
+        markCompleted();
         setEnding("obedient");
         setScreen("ending");
         break;
       case "solidarity":
+        markCompleted();
         setEnding("solidarity");
         setScreen("ending");
         break;
       case "returned":
+        markCompleted();
         setEnding("returned");
         setScreen("ending");
         break;
+      case "despot":
+        markCompleted();
+        setEnding("despot");
+        setScreen("ending");
+        break;
       case "village":
+        markCompleted();
         setLeaderPrompt(true);
         setScreen("village");
         break;
       default:
-        setIndex((old) => old + 1);
+        setIndex((old) => old + (pending.holdIndex ? 0 : 1));
         setScreen("test");
     }
     setPending(null);
@@ -686,7 +951,7 @@ export default function Home() {
       neighborEvents.push({
         kind: "grain",
         title: "邻居背回最后一袋口粮",
-        text: "那是他为孩子藏下、一直舍不得动的口粮。人进了童睿家的门，粮也跟着进了门；只是从今往后，锅边也确实多了一张嘴。",
+        text: `那是他为孩子藏下、一直舍不得动的口粮。人进了${character.name}家的门，粮也跟着进了门；只是从今往后，锅边也确实多了一张嘴。`,
         delta: grainDelta,
       });
     }
@@ -699,7 +964,7 @@ export default function Home() {
         : "next";
     setPending({
       title: choiceIndex === 0 ? "门仍旧关上了" : "方家又添了一口人",
-      outcome: choice.outcome,
+      outcome: choice.outcome.replaceAll("童睿", character.name),
       delta: choice.delta,
       next,
       illustration: 1,
@@ -714,17 +979,19 @@ export default function Home() {
     const rawStats = applyStats(action.delta);
     const peopleEvent = recordPeopleCost(action.delta, action.result, action.label);
     const aided = resolveRouteAid(rawStats, flags, scores);
-    if (aided.stats.people <= 0) {
+    const revivalEvents = [...aided.events];
+    const resolvedStats = reviveTongRui(aided.stats, revivalEvents);
+    if (resolvedStats.people <= 0) {
       setEnding("hatchet");
       setScreen("ending");
       return;
     }
-    if (aided.stats.food <= 0 || aided.stats.hope <= 0) {
+    if (resolvedStats.food <= 0 || resolvedStats.hope <= 0) {
       setEnding("collapse");
       setScreen("ending");
       return;
     }
-    const aidText = aided.events.map((event) => `${event.title}：${event.text}`).join(" ");
+    const aidText = revivalEvents.map((event) => `${event.title}：${event.text}`).join(" ");
     setVillageNote(`${action.result}${peopleEvent ? ` ${peopleEvent}` : ""}${aidText ? ` ${aidText}` : ""} 不知什么原因，原定一个月的路程只剩三天；而第三天，就是今天。`);
     setArmyArrived(true);
   };
@@ -743,7 +1010,7 @@ export default function Home() {
       <header className="topbar">
         <div className="brand">
           <span className="seal">方</span>
-          <div><strong>方头村</strong><small>一场关于选择的严冬 · 1.0</small></div>
+          <div><strong>方头村</strong><small>{screen === "role" ? "一场关于选择的严冬 · 1.1" : `${character.name} · ${character.role}`}</small></div>
         </div>
         {screen !== "role" && screen !== "intro" && screen !== "flash" && (
           <div className="stats" aria-label="当前资源">
@@ -754,6 +1021,9 @@ export default function Home() {
                 <small>{resourceMeta[key].unit}</small>
               </div>
             ))}
+            {selectedCharacter === "ouyang" && <div className="stat stat-meat"><span>肉</span><strong>{specialResources.meat}</strong><small>块</small></div>}
+            {selectedCharacter === "doudou" && <div className="stat stat-money"><span>钱</span><strong>{specialResources.money}</strong><small>枚</small></div>}
+            {selectedCharacter === "tongrui" && <div className="stat stat-life"><span>重生</span><strong>{rebirthAvailable ? 1 : 0}</strong><small>次</small></div>}
           </div>
         )}
       </header>
@@ -775,7 +1045,7 @@ export default function Home() {
         <div className="household-backdrop" onClick={() => setHouseholdOpen(false)}>
           <aside id="household-inventory" className="household-panel" onClick={(event) => event.stopPropagation()} aria-label="家底清单">
             <div className="household-heading">
-              <div><p className="eyebrow">方家物品栏</p><h2>家底</h2></div>
+              <div><p className="eyebrow">{character.name}的物品栏</p><h2>家底</h2></div>
               <button type="button" onClick={() => setHouseholdOpen(false)} aria-label="关闭家底">×</button>
             </div>
             <section className="inventory-section grain-inventory">
@@ -790,6 +1060,8 @@ export default function Home() {
                 <strong>一年里一点点偷藏下来的口粮</strong>
                 <p>夹在土墙和灶台后，一把一把省出来。只够一家人在最坏的时候多撑几日。</p>
               </article>
+              {selectedCharacter === "ouyang" && <article><small>猎物架</small><strong>剩余肉干：{specialResources.meat} 块</strong><p>每当需要消耗粮食，肉会被优先取下抵用。黑耳与黄尾睡在架子下面。</p></article>}
+              {selectedCharacter === "doudou" && <article><small>袖中钱袋</small><strong>剩余钱：{specialResources.money} 枚</strong><p>钱填不饱肚子，但里正仍愿意用别人的粮来换。</p></article>}
             </section>
             <section className="inventory-section people-inventory">
               <div className="inventory-title">
@@ -808,64 +1080,58 @@ export default function Home() {
                 ))}
               </div>
             </section>
-            <p className="inventory-footnote">右上角人数还会计入后来加入或逃来的外人；这里保存的是开局八口人的命运。</p>
+            <p className="inventory-footnote">右上角人数还会计入后来加入或逃来的外人；这里保存的是{character.name}开局家人的命运。{selectedCharacter === "ouyang" ? " 两只猎犬不计入人口。" : ""}</p>
           </aside>
         </div>
       )}
 
       {screen === "role" && (
-        <section className={`role-setup panel role-${rolePhase}`}>
-          <p className="kicker">方头村 · 户籍造册</p>
-          <div className="role-card">
-            <div className="role-portrait">
-              {rolePhase === "revealed" && (
-                <>
-                  {/* Vite serves this project-local portrait directly; Next Image is not used by this build. */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`${import.meta.env.BASE_URL}tong-rui-ancient.webp`} alt="身穿古代粗布衣的童睿" decoding="async" />
-                  <small>童睿 · 方头村户主</small>
-                </>
-              )}
-              {rolePhase !== "revealed" && (
-                <div className="role-shuffle" aria-hidden="true">
-                  <span>{rolePhase === "rolling" ? "命数翻动中" : "？"}</span>
-                </div>
-              )}
-            </div>
-            <div className="role-copy">
-              {rolePhase !== "revealed" ? (
-                <>
-                  <p className="eyebrow">身份尚未落笔</p>
-                  <h1>你是<br /><em>方头村村民</em></h1>
-                  <p>户册、家门和这个冬天都已经替你准备好了。现在，只差抽出一个名字。</p>
-                  <button className="primary" disabled={rolePhase === "rolling"} onClick={generateCharacter}>
-                    {rolePhase === "rolling" ? "正在随机生成……" : "随机生成角色"} <span>↻</span>
-                  </button>
-                </>
-              ) : (
-                <>
-                  <p className="eyebrow">命数已定 · 方家户主</p>
-                  <h1>你叫<br /><em>童睿</em></h1>
-                  <p className="role-prophecy">今年是大灾之年，<br />你将带领家族走向春天。</p>
-                  <button className="primary" onClick={() => setScreen("intro")}>接下这个名字 <span>→</span></button>
-                </>
-              )}
-            </div>
+        <section className="character-select">
+          <div className="character-select-heading">
+            <p className="kicker">方头村 · 选择户主</p>
+            <h1>这一次，<em>你是谁？</em></h1>
+            <p>童睿可直接开始。隐藏角色会改变人口、资源、事件答案和通关方式。</p>
           </div>
-          <p className="fineprint">{rolePhase === "revealed" ? "户册说这是随机。命却从来没有问过你。" : "一村之中，人人都有自己的命。"}</p>
+          <div className="character-grid">
+            {(Object.keys(characters) as CharacterId[]).map((id) => {
+              const profile = characters[id];
+              const unlocked = id === "tongrui" || (id === "ouyang" ? ouyangUnlocked : doudouUnlocked);
+              return (
+                <article className={`character-card ${unlocked ? "is-unlocked" : "is-locked"}`} key={id}>
+                  <div className="character-image">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`${import.meta.env.BASE_URL}${profile.portrait}`} alt="待选择角色的剪影" decoding="async" />
+                    {!unlocked && <div className="character-lock"><strong>锁</strong><span>{id === "ouyang" ? "需要暗号" : "需要通关"}</span></div>}
+                  </div>
+                  <div className="character-card-copy">
+                    <span>{unlocked ? "户册已开放" : "户册被封住"}</span>
+                    <h2>{id === "tongrui" ? "角色一" : id === "ouyang" ? "角色二" : "角色三"}</h2>
+                    <p>{unlocked ? "只看得见一个轮廓。选择以后，姓名、家底与命数才会揭开。" : id === "ouyang" ? "知道方头村最后那句话的人，才能打开这张户册。" : "完成任意非失败结局后自动解锁。"}</p>
+                    {id === "ouyang" && !unlocked ? (
+                      <div className="unlock-form">
+                        <input value={unlockPassword} onChange={(event) => setUnlockPassword(event.target.value)} placeholder="输入解锁密码" aria-label="欧阳承平解锁密码" />
+                        <button type="button" onClick={unlockOuyang}>核对暗号</button>
+                      </div>
+                    ) : (
+                      <button type="button" disabled={!unlocked} onClick={() => beginCharacter(id)}>
+                        {unlocked ? "选择这个轮廓" : "尚未解锁"}
+                      </button>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+          {unlockMessage && <p className="unlock-message" role="status">{unlockMessage}</p>}
         </section>
       )}
 
       {screen === "intro" && (
         <section className="intro panel">
-          <p className="kicker">童睿，大寒将至。县里说今年仍是太平年。</p>
+          <p className="kicker">{character.name}，大寒将至。县里说今年仍是太平年。</p>
           <h1>活下去，<br /><em>要付什么代价？</em></h1>
-          <p className="lead">童睿，你接下了方家八口人的命。家里有十六斗粮，还有十一点不太经用的幸福。绿色消耗粮食，红色可能失去人，黄色会磨掉幸福。具体代价，要等事情发生后才知道。</p>
-          <div className="legend">
-            <span className="legend-food">绿色 · 粮食代价</span>
-            <span className="legend-people">红色 · 人数代价</span>
-            <span className="legend-hope">黄色 · 幸福代价</span>
-          </div>
+          <p className="lead">{character.name}，你接下了{stats.people}口人的命。家里有{stats.food}斗粮，还有{stats.hope}点不太经用的幸福。每个答案都会留下代价，但代价要等事情发生后才知道。</p>
+          <p className="character-perk-intro">{character.perk}</p>
           <button className="primary" onClick={() => setScreen("test")}>推开门，开始过冬 <span>→</span></button>
           <p className="fineprint">同一扇门会被敲响很多次。第三次，也许门外已经换了人。</p>
         </section>
@@ -884,22 +1150,26 @@ export default function Home() {
             </article>
             <div className="choices" aria-label="可选回答">
               {question.choices.map((choice, i) => (
-                <button className={`choice choice-${tone(choice.delta)}`} onClick={() => choose(choice)} key={choice.text}>
+                <button className={`choice choice-${tone(choice.delta)}`} disabled={(choice.moneyCost ?? 0) > specialResources.money} onClick={() => choose(choice)} key={choice.text}>
                   <span className="choice-index">0{i + 1}</span>
-                  <span className="choice-copy"><strong>{choice.text}</strong></span>
+                  <span className="choice-copy">
+                    <strong>{choice.text}</strong>
+                    {choice.moneyCost && <small>消耗 {choice.moneyCost} 枚钱</small>}
+                    {choice.meatGain && <small>额外获得 {choice.meatGain} 块肉</small>}
+                  </span>
                   <CostMarks delta={choice.delta} />
                 </button>
               ))}
               <p className="hint">你只能看见代价落在哪，却不知道会有多重。</p>
             </div>
           </div>
-          <aside className="memory"><span>童睿记得自己做过的事</span><p>{log.length ? log.join(" / ") : "雪会留下第一串脚印。"}</p></aside>
+          <aside className="memory"><span>{character.name}记得自己做过的事</span><p>{log.length ? log.join(" / ") : "雪会留下第一串脚印。"}</p></aside>
         </section>
       )}
 
       {screen === "consequence" && pending && (
         <section className="consequence panel">
-          <p className="kicker">童睿的选择，随后变成这样</p>
+          <p className="kicker">{character.name}的选择，随后变成这样</p>
           <h1>{pending.title}</h1>
           <ConsequenceIllustration scene={pending.illustration} />
           <div className="dialogue-card">
@@ -942,14 +1212,14 @@ export default function Home() {
             <article className="story-card">
               <p className="eyebrow">腊月 · 廿七夜</p>
               <h2>肉原来长在他身上</h2>
-              <p>童睿把肉送回来，本想让邻居自己留着。推门后才看见，他正从腿上割下第二块肉。孩子死了，他说活着已经没有盼头；若还能让别人多活一顿，也算没有白熬这个冬天。现在的问题不是肉从哪里来，而是要不要把这个人带回家。</p>
+              <p>{character.name}把肉送回来，本想让邻居自己留着。推门后才看见，他正从腿上割下第二块肉。孩子死了，他说活着已经没有盼头；若还能让别人多活一顿，也算没有白熬这个冬天。现在的问题不是肉从哪里来，而是要不要把这个人带回家。</p>
               {flags.shelteredFugitive && <div className="item-card"><span>持有道具</span><strong>通缉令背面的暗号</strong><small>“活人不是户册上的数。”</small></div>}
             </article>
             <div className="choices">
               {sacrificeChoices.filter((choice) => !choice.requiresItem || flags.shelteredFugitive).map((choice, i) => (
                 <button className={`choice choice-${tone(choice.delta)} ${choice.requiresItem ? "secret-choice" : ""}`} onClick={() => chooseSacrifice(choice, choice.requiresItem ? 2 : i)} key={choice.text}>
                   <span className="choice-index">0{i + 1}</span>
-                  <span className="choice-copy"><strong>{choice.text}</strong></span>
+                  <span className="choice-copy"><strong>{choice.text.replaceAll("童睿", character.name)}</strong></span>
                   <CostMarks delta={choice.delta} />
                 </button>
               ))}
@@ -985,6 +1255,18 @@ export default function Home() {
             <p className="ending-copy">粮多了一点，户册上的人数也变得好看。你走了很远，最后仍把一个人当成了一块能分配的东西。</p>
             <blockquote>一号线一直没有消失。它只是在路的尽头等你回来。</blockquote>
           </>}
+          {ending === "despot" && <>
+            <h1>称号：<em>乱世之狗</em></h1>
+            <p className="ending-copy">童睿终于不再忍辱负重。村里最穷的人先学会躲着他，里正随后学会同他分账。官兵来到方头村时，没有推举他成为村子的意志，只递给他一条更结实的锁链。</p>
+            <blockquote>你确实吃到了肉。只是后来，人们关门时防的已经不只是官府。</blockquote>
+          </>}
+          {ending !== "collapse" && ending !== "hatchet" && (
+            <div className="unlock-reward">
+              <span>通关奖励</span>
+              <strong>袁豆豆已经解锁</strong>
+              <p>猎户户册的暗号是：<em>方头人</em></p>
+            </div>
+          )}
           <div className="final-stats">
             {(Object.keys(resourceMeta) as Resource[]).map((key) => <span key={key}>{resourceMeta[key].label}<strong>{stats[key]}</strong></span>)}
           </div>
@@ -1040,14 +1322,14 @@ export default function Home() {
 
       {screen === "flash" && (
         <section className="flash-screen">
-          <p>童睿举起手时，天地只剩一整片白。</p>
+          <p>{character.name}举起手时，天地只剩一整片白。</p>
           <h1>第一天</h1>
           <span>门外有人敲门。里正摊开征粮令：朝廷有命，冬粮再加两成。</span>
           <button onClick={() => resetGame(true)}>再次睁开眼</button>
         </section>
       )}
 
-      <footer><span>方头村志 · 冬卷 · 户主童睿</span><span>你看见的是数值，失去的是人。</span></footer>
+      <footer><span>方头村志 · 冬卷 · 户主{character.name}</span><span>你看见的是数值，失去的是人。</span></footer>
     </main>
   );
 }
