@@ -1,21 +1,37 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 type Resource = "food" | "people" | "hope";
 type Stats = Record<Resource, number>;
+type Stance = "submit" | "kind" | "resist";
+type RouteFlag = "helpedChild" | "shelteredFugitive" | "shelteredGirl";
+type NextStep = "next" | "collective" | "sacrifice" | "obedient" | "solidarity" | "returned" | "collapse" | "village";
+
 type Choice = {
   text: string;
-  note: string;
   delta: Partial<Stats>;
-  stance: "submit" | "kind" | "resist";
-  flag?: "helpedChild" | "shelteredFugitive";
+  stance: Stance;
+  outcome: string;
+  flag?: RouteFlag;
+  item?: string;
+  requiresItem?: boolean;
 };
+
 type Question = {
+  cycle: string;
   eyebrow: string;
   title: string;
   body: string;
   choices: Choice[];
+};
+
+type PendingConsequence = {
+  title: string;
+  outcome: string;
+  delta: Partial<Stats>;
+  next: NextStep;
+  item?: string;
 };
 
 const resourceMeta: Record<Resource, { label: string; unit: string }> = {
@@ -26,141 +42,235 @@ const resourceMeta: Record<Resource, { label: string; unit: string }> = {
 
 const questions: Question[] = [
   {
+    cycle: "第一轮 · 人都还在",
     eyebrow: "腊月 · 初二",
     title: "里正来借秤",
-    body: "新税比去年多了两成。里正说只是借你家的秤，称完便走；他的两个差役却已经坐上了炕。",
+    body: "新税比去年多了两成。里正说只是借你家的秤，两个差役却已经坐上了炕。",
     choices: [
-      { text: "把秤擦干净，再添一碗热酒", note: "少一顿口粮，换一夜安稳", delta: { food: -2 }, stance: "submit" },
-      { text: "说秤砣丢了，让一家人出去躲风头", note: "有人可能回不来", delta: { people: -1 }, stance: "resist" },
-      { text: "当面问清这多出的两成去了哪里", note: "这句话会让全家睡不着", delta: { hope: -2 }, stance: "resist" },
+      { text: "把秤擦干净，再添一碗热酒", delta: { food: -2 }, stance: "submit", outcome: "里正喝完酒，把你家粮袋最沉的几只都称走了。他夸你懂事。孩子盯着空出来的墙角，没有问晚饭。" },
+      { text: "说秤砣丢了，让家里人分头躲开", delta: { people: -1, hope: -1 }, stance: "resist", outcome: "差役在雪地里追了半夜。天亮时，二叔没有回来。没人敢沿脚印去找。" },
+      { text: "当面问清多出的两成去了哪里", delta: { food: -1, people: -1, hope: -4 }, stance: "resist", outcome: "里正没有回答，只笑着走了。夜里门外一直有脚步声，全家抱着被子不敢睡。老太太惊厥过去，天亮时身体已经凉了；慌乱中，灶上的粥也烧干了。" },
     ],
   },
   {
-    eyebrow: "腊月 · 初七",
-    title: "墙那边没有哭声了",
-    body: "邻居家的孩子已经两天没出门。你隔墙听见他娘说：锅里只有雪，孩子刚才也不喊饿了。",
+    cycle: "第一轮 · 人都还在",
+    eyebrow: "腊月 · 初五",
+    title: "墙那边的孩子",
+    body: "邻居敲门借米。他说只借一顿，等开春一定还。身后的孩子已经没有力气哭。",
     choices: [
-      { text: "自家的米缸也见底，装作没听见", note: "守住口粮，心里少了一块东西", delta: { hope: -2 }, stance: "submit" },
-      { text: "送去三升米，再把孩子接来烤火", note: "米缸会立刻浅下去", delta: { food: -4 }, stance: "kind", flag: "helpedChild" },
-      { text: "砸开官仓，今晚谁也不能饿死", note: "一定会有人被抓走", delta: { people: -2 }, stance: "resist", flag: "helpedChild" },
+      { text: "自家的米缸也见底，关上门", delta: { hope: -2 }, stance: "submit", outcome: "门外的影子停了很久才离开。晚上你听见隔墙有人把空碗摔碎，又一片片捡了起来。" },
+      { text: "送去三升米，把孩子接来烤火", delta: { food: -2 }, stance: "kind", flag: "helpedChild", outcome: "孩子吃得太急，把第一口粥全吐了出来。母亲替他擦干净，又盛了半碗。你家的米缸一眼就能看见底。" },
+      { text: "带邻居去截下官仓的运粮车", delta: { people: -1, food: -1, hope: -2 }, stance: "resist", flag: "helpedChild", outcome: "你们抢回两袋粮，却有人倒在车轮下面。粮刚分完，县城方向就亮起了搜捕的火把。" },
     ],
   },
   {
+    cycle: "第一轮 · 人都还在",
+    eyebrow: "腊月 · 初八",
+    title: "母亲咳了一整夜",
+    body: "母亲说山阴还有冻不死的草药。她一个人去，家里就能少分一碗饭，也许还能带药回来。",
+    choices: [
+      { text: "给她裹上旧棉袄，让她天亮就走", delta: { people: -1, hope: -2 }, stance: "submit", outcome: "雪到午后便封了山。母亲没有回来。那件旧棉袄后来挂在山口的枯枝上，袖子朝着村子的方向。" },
+      { text: "把门闩插上，不许她出去", delta: { food: -1, hope: -1 }, stance: "kind", outcome: "母亲在炕上咳得更重，却还在。你把自己那碗粥推给她，假装已经吃过。" },
+      { text: "陪她进山，摸黑也要把药找到", delta: { food: -2, people: -1, hope: 1 }, stance: "resist", outcome: "你们找到一小把苦根。回程时堂弟跌进雪沟，直到第二天才被人拖回来。他没能醒，母亲的咳嗽却轻了一些。" },
+    ],
+  },
+  {
+    cycle: "第一轮 · 人都还在",
     eyebrow: "腊月 · 十一",
-    title: "一张新的告示",
-    body: "县里说今年没有灾，只是刁民囤粮。每户须在门上画一个圆，表示感念太平。",
+    title: "她要卖掉女儿",
+    body: "村西的女人牵来小女儿，说换两斗粮就行。说话时，她一直越过你看屋里的孩子，像在估量什么。",
     choices: [
-      { text: "画得圆些，再补一句“皇恩浩荡”", note: "孩子问你为什么要撒谎", delta: { hope: -1 }, stance: "submit" },
-      { text: "不画，夜里轮流守门", note: "守夜的人吃得更多", delta: { food: -2 }, stance: "resist" },
-      { text: "把告示抄下来，挨户问谁家还有余粮", note: "跑腿的人容易被盯上", delta: { people: -1 }, stance: "kind" },
+      { text: "这不是我家的事，让她们走", delta: { hope: -2 }, stance: "submit", outcome: "女人点点头，临走时又回头看了你家孩子一眼。那目光不像在求人，更像在记一条路。" },
+      { text: "不买人，只给她们一袋粮", delta: { food: -3 }, stance: "kind", outcome: "女人接过粮，却没有道谢。小女孩偷偷把一颗石子放在你门槛上，说这样她还能找到这里。" },
+      { text: "让母女都住进来，锅里一起分", delta: { food: -3, hope: -1 }, stance: "resist", flag: "shelteredGirl", outcome: "屋里多铺了一张草席。夜里女人醒了三次，每次都盯着灶台，也盯着你的孩子。" },
     ],
   },
   {
-    eyebrow: "腊月 · 十六",
-    title: "先生少算了一户",
-    body: "账房把你家的欠税划掉，却把数目添到了村西寡妇名下。他冲你眨眼：懂事的人才活得久。",
+    cycle: "第一轮 · 人都还在",
+    eyebrow: "腊月 · 十四",
+    title: "井绳突然断了",
+    body: "全村只剩东井还有水。井绳断在最冷的一夜，里正说谁家出人下井，谁家就先打水。",
     choices: [
-      { text: "低头按手印，回家关门", note: "平安是有价钱的", delta: { hope: -2 }, stance: "submit" },
-      { text: "卖掉耕牛，替她补上", note: "春天将没有余粮", delta: { food: -3 }, stance: "kind" },
-      { text: "抢过账册，当众念出每一笔假账", note: "差役开始拖人", delta: { people: -1 }, stance: "resist" },
+      { text: "让家里最瘦的人下去接绳", delta: { people: -1 }, stance: "submit", outcome: "绳接上了，人却没上来。井水从此有一点铁锈味，大家都说是井壁的缘故。" },
+      { text: "拆门板做绞盘，轮流取水", delta: { food: -1, hope: -1 }, stance: "kind", outcome: "门板没了，寒风整夜灌进屋。井水总算每家都分到一点，没有人说是谁先喝。" },
+      { text: "封井，逼里正交出他家的水缸", delta: { hope: -3 }, stance: "resist", outcome: "里正交了水，第二天告示上却多了三个“带头闹事”的名字。第一个就是你。" },
     ],
   },
   {
-    eyebrow: "腊月 · 二十",
-    title: "柴房里的人",
-    body: "一个被朝廷通缉的人倒在你门前。他说自己烧了催税的册子，只求藏过今晚。窝藏者，按律全家同罪。",
+    cycle: "第二轮 · 门越敲越响",
+    eyebrow: "腊月 · 十七",
+    title: "里正这次不借了",
+    body: "他带着绳索进门，直接说：每户再交一袋粮。交不出的，拿人抵。",
     choices: [
-      { text: "给一碗水，然后指明去县城的路", note: "你知道差役就在路口", delta: { hope: -2 }, stance: "submit" },
-      { text: "藏进柴房，把全家的命押在门闩上", note: "少一个人守田，危险留在家中", delta: { people: -1 }, stance: "kind", flag: "shelteredFugitive" },
-      { text: "解开他的绳，连夜去烧剩下的账册", note: "带足干粮，便没有回头路", delta: { food: -4 }, stance: "resist", flag: "shelteredFugitive" },
+      { text: "拆开藏粮的墙，把最好的交出去", delta: { food: -2 }, stance: "submit", outcome: "里正用刀背敲了敲墙，确认没有夹层才走。你听见他在院外说：这家还能再挤一次。" },
+      { text: "拖到天黑，谎称粮在亲戚家", delta: { food: -1, hope: -2 }, stance: "kind", outcome: "差役坐在门口等了一天。孩子连咳嗽都用被子捂住。天黑后他们拿走口粮，也记下了你的名字。" },
+      { text: "关门落闩，谁也不交", delta: { people: -1, hope: -3 }, stance: "resist", outcome: "门撑了半刻钟。混乱里有人被拖走，剩下的人一夜没敢点灯。墙上留下许多刀砍的白印。" },
     ],
   },
   {
+    cycle: "第二轮 · 门越敲越响",
+    eyebrow: "腊月 · 十九",
+    title: "邻居又来借米",
+    body: "这次他没有带孩子，只说孩子睡着了。他手里的空碗洗得很干净。",
+    choices: [
+      { text: "告诉他，上次借的还没有还", delta: { hope: -2 }, stance: "submit", outcome: "邻居把碗藏进怀里，说自己只是走错了门。隔墙那边从此再也没有孩子的声音。" },
+      { text: "把最后一把细粮倒进他的碗", delta: { food: -2 }, stance: "kind", flag: "helpedChild", outcome: "邻居看着那把米，忽然蹲下哭了。他说孩子昨天就不在了，可自己还是习惯来替他讨饭。" },
+      { text: "敲锣叫来全巷，把剩粮放在一处", delta: { food: -2, people: -1, hope: 1 }, stance: "resist", flag: "helpedChild", outcome: "有人藏粮被发现，也有人第一次承认家里已经断炊。分粮时一个老人悄悄倒下，锣声却传到了下一条巷子。" },
+    ],
+  },
+  {
+    cycle: "第二轮 · 门越敲越响",
+    eyebrow: "腊月 · 廿一",
+    title: "母亲又提起那座山",
+    body: "咳嗽已经带血。母亲说，上次没走成，这次再不去就只会白白吃掉大家的粮。",
+    choices: [
+      { text: "这次不再拦她", delta: { people: -1, hope: -3 }, stance: "submit", outcome: "她走得很轻，像怕吵醒谁。你在枕边发现她省下的半块饼，硬得像一块石头。" },
+      { text: "烧掉她的草鞋，让她无路可走", delta: { food: -1, hope: -2 }, stance: "kind", outcome: "屋里多了一点火，却没人觉得暖。母亲看着自己的脚，很久没有再说话。" },
+      { text: "全家轮流背她，去山里找药", delta: { food: -1, people: -1, hope: 1 }, stance: "resist", outcome: "药找到了，背她的人却冻伤了一双腿。这个冬天，他再不能出门干活。" },
+    ],
+  },
+  {
+    cycle: "第二轮 · 门越敲越响",
     eyebrow: "腊月 · 廿三",
-    title: "雪里的脚印",
-    body: "差役沿着脚印搜到村口。里正让每家交出一个“可疑的人”，否则就挨户断粮。",
+    title: "棺材匠来量门",
+    body: "棺材匠说今年木料紧，早定尺寸能便宜些。他不收钱，只想知道你家谁最可能先用。",
     choices: [
-      { text: "报一个外乡人的名字", note: "你家能领到一小袋陈米", delta: { hope: -3, food: 1 }, stance: "submit" },
-      { text: "把脚印踩乱，替大家多拖一刻", note: "踩雪的人病倒了", delta: { people: -1 }, stance: "kind" },
-      { text: "敲响破锣，把所有人叫到村口", note: "人多了，粮耗得更快", delta: { food: -2 }, stance: "resist" },
+      { text: "让他给老人量，免得以后措手不及", delta: { hope: -3 }, stance: "submit", outcome: "尺子贴上母亲肩膀时，她停止了咳嗽。当天夜里，她把自己的口粮推回锅边。" },
+      { text: "拿粮换木料，把棺材先做成柴", delta: { food: -2, hope: 1 }, stance: "kind", outcome: "木板在灶里烧了半夜。第二天棺材匠死在路边，怀里还抱着那把尺。" },
+      { text: "把尺折断，叫他去量县衙的大门", delta: { people: -1, hope: -2 }, stance: "resist", outcome: "棺材匠笑了一声。三天后他被吊在村口，胸前挂着半截断尺。" },
     ],
   },
   {
-    eyebrow: "除夕",
-    title: "太平宴",
-    body: "县令要在除夕办太平宴。每户交最后一把米，便可领一张写着“安居乐业”的红纸。",
+    cycle: "第二轮 · 门越敲越响",
+    eyebrow: "腊月 · 廿五",
+    title: "柴房外的通缉犯",
+    body: "一个被朝廷通缉的人倒在门前。他烧过催税的册子，只求藏一夜。窝藏者，全家同罪。",
     choices: [
-      { text: "交米，红纸贴在最显眼处", note: "至少门外看起来像太平", delta: { food: -3 }, stance: "submit" },
-      { text: "把米煮成一锅粥，先给最饿的人", note: "分粥的人要站到最后", delta: { people: -1 }, stance: "kind" },
-      { text: "撕下告示，告诉所有人不必再交", note: "恐惧会在今夜达到顶点", delta: { hope: -3 }, stance: "resist" },
+      { text: "给一碗水，然后指明去县城的路", delta: { hope: -2 }, stance: "submit", outcome: "他听懂了你的意思，把水慢慢喝完。天亮后，县城门口多挂了一颗头。" },
+      { text: "藏进柴房，把全家的命押在门闩上", delta: { food: -1, people: -1 }, stance: "kind", flag: "shelteredFugitive", item: "通缉令背面的暗号", outcome: "差役搜到灶间时，柴房里一点声音也没有。搜查结束后，他从通缉令背面抄下一句暗号交给你：活人不是户册上的数。" },
+      { text: "解开他的绳，连夜去烧剩下的账册", delta: { food: -3, hope: -3 }, stance: "resist", flag: "shelteredFugitive", item: "通缉令背面的暗号", outcome: "火从账房烧到税册库。你们踩着结冰的河回来时，身后已经响起追兵的马蹄。他把暗号塞进你手里，说它能让一些门打开。" },
+    ],
+  },
+  {
+    cycle: "第三轮 · 有人没有再来",
+    eyebrow: "腊月 · 廿七",
+    title: "今天里正没来",
+    body: "按惯例，他该来收最后一遍粮。你等到天黑，院外只有雪。你忽然想不起上次在村里见到他是什么时候。",
+    choices: [
+      { text: "门照旧开着，继续等", delta: { hope: -2 }, stance: "submit", outcome: "没人来反而更可怕。每一阵风都像脚步。你们整夜坐在门边，直到灯油耗尽。" },
+      { text: "派人去里正家看看", delta: { food: -1, people: -1 }, stance: "kind", outcome: "里正家门大开，粮袋全空了，地上却没有拖拽的痕迹。去查看的人回来后一直说，屋里有肉腥味。" },
+      { text: "趁无人看守，打开他家的粮窖", delta: { people: -1, hope: -2, food: 5 }, stance: "resist", outcome: "粮窖下面还有一层暗室，里面不是粮。你把门重新盖上，只带走能吃的东西；一个同伴从此不肯再碰肉。" },
+    ],
+  },
+  {
+    cycle: "第三轮 · 有人没有再来",
+    eyebrow: "腊月 · 廿八",
+    title: "邻居送来一块肉",
+    body: "他说在山里发现了冻死的野物，分你一块。肉已经切好，没有皮，也没有骨头。",
+    choices: [
+      { text: "什么都别问，煮熟给家里人吃", delta: { food: 2, hope: -3 }, stance: "submit", outcome: "锅里第一次有了油星。孩子吃完问这是什么肉，你让他别说话。隔墙那边一夜都在磨刀。" },
+      { text: "把肉埋进雪里，当作从没见过", delta: { food: -1, hope: -1 }, stance: "kind", outcome: "夜里有人把埋肉的地方重新挖开。第二天只剩一个小坑，旁边有赤脚踩出的血印。" },
+      { text: "端着肉去问：山里的什么东西没有皮骨", delta: { people: -1, hope: -3 }, stance: "resist", outcome: "邻居先笑，随后扑向门闩。扭打中有人被刀划开肚子。你在他灶后发现一只熟悉的鞋。" },
+    ],
+  },
+  {
+    cycle: "第三轮 · 有人没有再来",
+    eyebrow: "腊月 · 廿九",
+    title: "小女儿自己来了",
+    body: "卖女儿的女人没来。女孩站在门外，怀里抱着那颗放在你门槛上的石子。她说母亲已经饿死了。",
+    choices: [
+      { text: "告诉她，这里也养不活更多人", delta: { hope: -3 }, stance: "submit", outcome: "女孩没有哭，只把石子放回门槛，转身走进雪里。她的脚印到巷口便看不见了。" },
+      { text: "让她进屋，从今天起算家里一口", delta: { food: -2, people: 1, hope: -1 }, stance: "kind", flag: "shelteredGirl", outcome: "她进门后先问能不能干活，再问能不能少吃。直到有人叫她的名字，她才突然哭起来。" },
+      { text: "敲开每一户门，谁有一口就分她一口", delta: { food: -2, people: -1, hope: 1 }, stance: "resist", flag: "shelteredGirl", outcome: "有人骂你多事，也有人端来半碗糠。女孩在七户人家的灶边活了下来，但去敲第八扇门的人被差役抓走。" },
+    ],
+  },
+  {
+    cycle: "第三轮 · 有人没有再来",
+    eyebrow: "除夕 · 清晨",
+    title: "山路上的药篮",
+    body: "有人在山口捡到母亲的药篮。里面有一把新挖的苦根，篮底压着半块她一直没舍得吃的饼。",
+    choices: [
+      { text: "人没回来，药也没有用了", delta: { hope: -3 }, stance: "submit", outcome: "你把药篮扔进灶里。火烧得很旺，饼却从灰里滚了出来，没人敢捡。" },
+      { text: "带人沿脚印进山，无论如何找她", delta: { food: -2, people: -1 }, stance: "kind", outcome: "你们找到一处塌雪。挖到天黑，只挖出那件旧棉袄。回村时又少了一个人。" },
+      { text: "用暗号请那个人带路，去山后的藏身处", delta: { food: -1, hope: -1, people: 1 }, stance: "resist", requiresItem: true, outcome: "暗号在山后换来一扇门。母亲不在那里，但三个躲藏的人跟你回了村，其中一人会治咳病。" },
+    ],
+  },
+  {
+    cycle: "第三轮 · 有人没有再来",
+    eyebrow: "除夕 · 黄昏",
+    title: "太平宴仍要照办",
+    body: "县令的告示说：今夜每户交最后一把米，便可领一张“安居乐业”。村口却已经没有人敲锣催粮。",
+    choices: [
+      { text: "照旧交米，把红纸贴在最显眼处", delta: { food: -3 }, stance: "submit", outcome: "没人来收。你把米放在雪地里，把红纸贴好。天亮时米不见了，纸上的四个字还很红。" },
+      { text: "把米煮成一锅粥，先给最饿的人", delta: { food: -1, people: -1, hope: 1 }, stance: "kind", outcome: "队伍安静得像送葬。分粥的人站到最后，等轮到他时，锅底只剩一层焦黑。" },
+      { text: "敲响破锣：今夜起，不再向县里交一粒粮", delta: { people: -1, hope: -3 }, stance: "resist", outcome: "第一声锣后没人开门。第三声之后，一扇、两扇、十几扇门同时打开。远处官道上也亮起了火。" },
     ],
   },
 ];
 
 const collectiveQuestions: Question[] = [
   {
-    eyebrow: "另一种正月 · 初一",
+    cycle: "另一种正月 · 门全开了",
+    eyebrow: "正月 · 初一",
     title: "门外站着二十七个人",
-    body: "他们不是来讨粮的。有人带锅，有人带种子，有人认得山路。昨夜藏在柴房的人说：先把各家的门打开。",
+    body: "他们不是来讨粮的。有人带锅，有人带种子，有人认得山路。柴房里藏过的人说：先把各家的门打开。",
     choices: [
-      { text: "合灶：让每一粒米都进同一口锅", note: "交出私粮，换来统一配给", delta: { food: -2, hope: 3 }, stance: "kind" },
-      { text: "分组守夜：没有一家单独挨打", note: "抽出人手，换来更多同伴", delta: { people: -1, hope: 4 }, stance: "resist" },
+      { text: "合灶：所有私粮都进同一口锅", delta: { food: -2, hope: 2 }, stance: "kind", outcome: "有人舍不得，也还是解开了粮袋。第一顿粥很稀，但没有一家单独断炊。" },
+      { text: "分组守夜：没有一家独自挨打", delta: { people: -1, hope: 2 }, stance: "resist", outcome: "守夜的人冻伤了手，差役却第一次没能随便推开一户人家的门。" },
     ],
   },
   {
+    cycle: "另一种正月 · 门全开了",
     eyebrow: "正月 · 初三",
-    title: "官仓的钥匙",
-    body: "铁匠、账房和更夫同时把钥匙放在桌上。原来许多人早就在等别人先开口。",
+    title: "官仓的三把钥匙",
+    body: "铁匠、账房和更夫同时把钥匙放在桌上。原来许多人一直在等别人先开口。",
     choices: [
-      { text: "开仓，按人口发粮", note: "无人哄抢，只是每家多了一盏灯", delta: { food: 6, hope: 2 }, stance: "kind" },
-      { text: "留下账本，让所有人都能查", note: "要派人守住这份公开", delta: { people: -1, food: 5 }, stance: "resist" },
+      { text: "开仓，按人口发粮", delta: { people: -1, food: 4 }, stance: "kind", outcome: "开锁的人被守仓兵刺伤。仓门还是开了，没有哄抢，每家只拿走该拿的那份。" },
+      { text: "留下账本，让每个人都能查", delta: { food: -1, hope: 3 }, stance: "resist", outcome: "人们第一次知道粮去了哪里。愤怒没有让锅变满，却让许多低着的头抬了起来。" },
     ],
   },
   {
+    cycle: "另一种正月 · 门全开了",
     eyebrow: "正月 · 初七",
-    title: "县城方向的烟",
-    body: "没有援军来。三十六个村同时敲锣，声音沿冻河传得很远。",
+    title: "三十六个村同时敲锣",
+    body: "声音沿冻河传得很远。没有谁再问哪一家先反抗，因为已经分不清第一声从哪里响起。",
     choices: [
-      { text: "送出种子，也送出方头村的办法", note: "春种少一点，明年会多很多", delta: { food: -3, hope: 5 }, stance: "kind" },
-      { text: "把路障拆掉，迎接逃来的人", note: "口粮更紧，但村子更大", delta: { food: -2, people: 4 }, stance: "resist" },
+      { text: "送出种子，也送出方头村的办法", delta: { food: -3, hope: 4 }, stance: "kind", outcome: "春种会少一点，但河对岸亮起了回答的火。每一处火都是一个不肯独自饿死的村子。" },
+      { text: "拆掉路障，迎接逃来的人", delta: { food: -2, people: 3, hope: 1 }, stance: "resist", outcome: "锅更挤了，守夜的人却更多了。问题忽然变得简单：不是谁替谁死，而是大家怎么一起活。" },
     ],
   },
 ];
 
 const sacrificeChoices: Choice[] = [
-  { text: "接过那块肉，别让他的心意白费", note: "粮食与人数增加，但有些东西回不来了", delta: { food: 6, people: 2, hope: -4 }, stance: "submit" },
-  { text: "按住他的刀，劝他把命留下", note: "他带来藏起的谷种，也终于哭出来", delta: { food: 3, hope: 4 }, stance: "kind" },
-  { text: "拿出通缉令背面的暗号：搬来，与我们一并住", note: "户册上少掉几个人，锅边却多了位置", delta: { food: -3, people: -2, hope: 6 }, stance: "resist" },
+  { text: "接过那块肉，别让他的心意白费", delta: { food: 4, people: 1, hope: -4 }, stance: "submit", outcome: "肉下锅后，邻居靠着灶台笑了。他说总算没有成为累赘。你走了很远，最后仍把一个人当成了一块可以分配的东西。" },
+  { text: "按住他的刀，劝他把命留下", delta: { food: -1, hope: 2 }, stance: "kind", outcome: "他先挣扎，随后像孩子一样哭起来。天亮时，他从地窖取出最后一小袋谷种，说原本想留给自己的坟。" },
+  { text: "拿出暗号：搬来，与我们一并住", delta: { food: -3, people: -1, hope: 4 }, stance: "resist", requiresItem: true, outcome: "暗号让藏在暗处的人都走了出来。户册上少掉几个人，锅边却多了许多位置。方头村第一次开始商量明天。" },
 ];
 
-const tileSeed = [
-  { name: "村心", kind: "home", detail: "方头村所有人都指望你。" },
-  { name: "冻田", kind: "field", detail: "土硬得像一块旧铁。" },
-  { name: "空屋", kind: "ruin", detail: "门轴还在风里响。" },
-  { name: "河滩", kind: "water", detail: "冰下有水，也有去路。" },
-  { name: "荒坡", kind: "wild", detail: "能种树，也能藏人。" },
-  { name: "旧祠", kind: "shrine", detail: "牌位很多，活人很少。" },
-  { name: "官道", kind: "road", detail: "每一道车辙都通向县城。" },
-  { name: "西田", kind: "field", detail: "邻居的孩子曾在这里捡穗。" },
-  { name: "土窑", kind: "ruin", detail: "火灭了，窑还完整。" },
+const villageActions = [
+  { label: "让村民进山砍柴", delta: { people: -1, food: 1 }, result: "十几个人背回湿柴，也有人被倒木压伤。柴还没晒干，瞭望的人便从山口跑来。" },
+  { label: "拆屋生火，守住村口", delta: { food: -1, hope: 2 }, result: "旧屋被拆成火堆。火光照亮所有人的脸，也让官道上的人更早看见了方头村。" },
+  { label: "派人联系别的村", delta: { people: -1, food: -1, hope: 1 }, result: "信使刚出村便折返：邻村的路已经被封，远处到处都是官兵的旗。" },
+  { label: "向县城求援，请求减税", delta: { food: -2, hope: -2 }, result: "求援的人带回一张新告示：抗税者斩。告示背后，是官兵今日的行军路线。" },
 ];
 
-function statTone(delta: Partial<Stats>) {
+function tone(delta: Partial<Stats>) {
   if ((delta.food ?? 0) < 0) return "food";
   if ((delta.people ?? 0) < 0) return "people";
   if ((delta.hope ?? 0) < 0) return "hope";
   return "gain";
 }
 
-function Delta({ delta }: { delta: Partial<Stats> }) {
+function CostMarks({ delta, result = false }: { delta: Partial<Stats>; result?: boolean }) {
   return (
     <span className="delta-list">
       {(Object.keys(resourceMeta) as Resource[]).map((key) => {
-        const value = delta[key];
+        const value = delta[key] ?? 0;
         if (!value) return null;
+        const severity = Math.abs(value) >= 3 ? "大幅" : Math.abs(value) === 2 ? "明显" : "";
         return (
           <span className={`delta delta-${key} ${value > 0 ? "positive" : ""}`} key={key}>
-            {resourceMeta[key].label} {value > 0 ? "+" : ""}{value}
+            {resourceMeta[key].label}{result ? `${severity}${value > 0 ? "回升" : "下降"}` : "代价"}
           </span>
         );
       })}
@@ -169,35 +279,39 @@ function Delta({ delta }: { delta: Partial<Stats> }) {
 }
 
 export default function Home() {
-  const [screen, setScreen] = useState<"intro" | "test" | "sacrifice" | "ending" | "village">("intro");
+  const [screen, setScreen] = useState<"intro" | "test" | "consequence" | "sacrifice" | "ending" | "village" | "flash">("intro");
   const [phase, setPhase] = useState<"ordinary" | "collective">("ordinary");
   const [index, setIndex] = useState(0);
-  const [stats, setStats] = useState<Stats>({ food: 18, people: 7, hope: 12 });
-  const [flags, setFlags] = useState({ helpedChild: false, shelteredFugitive: false });
-  const [scores, setScores] = useState({ submit: 0, kind: 0, resist: 0 });
+  const [stats, setStats] = useState<Stats>({ food: 16, people: 8, hope: 11 });
+  const [flags, setFlags] = useState<Record<RouteFlag, boolean>>({ helpedChild: false, shelteredFugitive: false, shelteredGirl: false });
+  const [scores, setScores] = useState<Record<Stance, number>>({ submit: 0, kind: 0, resist: 0 });
   const [log, setLog] = useState<string[]>([]);
+  const [pending, setPending] = useState<PendingConsequence | null>(null);
   const [ending, setEnding] = useState<"obedient" | "solidarity" | "collapse" | "returned">("obedient");
-  const [tiles, setTiles] = useState(tileSeed);
-  const [selectedTile, setSelectedTile] = useState(0);
-  const [turn, setTurn] = useState(1);
-  const [villageNote, setVillageNote] = useState("先看清每一块地。你不是在修一间屋，是在决定许多人怎么活。");
+  const [armyArrived, setArmyArrived] = useState(false);
+  const [villageNote, setVillageNote] = useState("探子说官兵一个月后才到。你本以为还有时间。");
 
   const activeQuestions = phase === "ordinary" ? questions : collectiveQuestions;
-  const question = activeQuestions[index];
-  const progress = ((index + (phase === "collective" ? questions.length : 0)) / (questions.length + collectiveQuestions.length)) * 100;
+  const rawQuestion = activeQuestions[index];
+  const question = rawQuestion ? {
+    ...rawQuestion,
+    choices: rawQuestion.choices.filter((choice) => !choice.requiresItem || flags.shelteredFugitive),
+  } : null;
+  const total = questions.length + collectiveQuestions.length;
+  const progress = ((index + (phase === "collective" ? questions.length : 0)) / total) * 100;
 
-  const restart = () => {
-    setScreen("intro");
+  const resetGame = (startImmediately = false) => {
     setPhase("ordinary");
     setIndex(0);
-    setStats({ food: 18, people: 7, hope: 12 });
-    setFlags({ helpedChild: false, shelteredFugitive: false });
+    setStats({ food: 16, people: 8, hope: 11 });
+    setFlags({ helpedChild: false, shelteredFugitive: false, shelteredGirl: false });
     setScores({ submit: 0, kind: 0, resist: 0 });
     setLog([]);
+    setPending(null);
     setEnding("obedient");
-    setTiles(tileSeed);
-    setSelectedTile(0);
-    setTurn(1);
+    setArmyArrived(false);
+    setVillageNote("探子说官兵一个月后才到。你本以为还有时间。");
+    setScreen(startImmediately ? "test" : "intro");
   };
 
   const applyStats = (delta: Partial<Stats>) => {
@@ -209,6 +323,18 @@ export default function Home() {
     return next;
   };
 
+  const decideNext = (nextStats: Stats, nextFlags: typeof flags, nextScores: typeof scores): NextStep => {
+    if (Object.values(nextStats).some((value) => value <= 0)) return "collapse";
+    if (phase === "ordinary" && index === questions.length - 1) {
+      const allIn = nextScores.resist >= 7 && nextFlags.helpedChild && nextFlags.shelteredFugitive;
+      if (allIn) return "sacrifice";
+      if (nextFlags.helpedChild && nextFlags.shelteredFugitive) return "collective";
+      return "obedient";
+    }
+    if (phase === "collective" && index === collectiveQuestions.length - 1) return "solidarity";
+    return "next";
+  };
+
   const choose = (choice: Choice) => {
     const nextStats = applyStats(choice.delta);
     const nextFlags = { ...flags };
@@ -216,82 +342,87 @@ export default function Home() {
     setFlags(nextFlags);
     const nextScores = { ...scores, [choice.stance]: scores[choice.stance] + 1 };
     setScores(nextScores);
-    setLog((old) => [...old.slice(-4), choice.text]);
+    setLog((old) => [...old.slice(-5), choice.text]);
+    setPending({
+      title: question?.title ?? "选择的后果",
+      outcome: choice.outcome,
+      delta: choice.delta,
+      next: decideNext(nextStats, nextFlags, nextScores),
+      item: choice.item,
+    });
+    setScreen("consequence");
+  };
 
-    if (Object.values(nextStats).some((value) => value <= 0)) {
-      setEnding("collapse");
-      setScreen("ending");
-      return;
-    }
-
-    if (phase === "ordinary" && index === questions.length - 1) {
-      const paidEveryPrice = nextScores.resist >= 5 && nextFlags.helpedChild && nextFlags.shelteredFugitive;
-      const openedBothDoors = nextFlags.helpedChild && nextFlags.shelteredFugitive;
-      if (paidEveryPrice) {
-        setScreen("sacrifice");
-      } else if (openedBothDoors) {
+  const continueAfterConsequence = () => {
+    if (!pending) return;
+    switch (pending.next) {
+      case "collapse":
+        setEnding("collapse");
+        setScreen("ending");
+        break;
+      case "collective":
         setPhase("collective");
         setIndex(0);
-      } else {
+        setScreen("test");
+        break;
+      case "sacrifice":
+        setScreen("sacrifice");
+        break;
+      case "obedient":
         setEnding("obedient");
         setScreen("ending");
-      }
-      return;
+        break;
+      case "solidarity":
+        setEnding("solidarity");
+        setScreen("ending");
+        break;
+      case "returned":
+        setEnding("returned");
+        setScreen("ending");
+        break;
+      case "village":
+        setScreen("village");
+        break;
+      default:
+        setIndex((old) => old + 1);
+        setScreen("test");
     }
-
-    if (phase === "collective" && index === collectiveQuestions.length - 1) {
-      setEnding("solidarity");
-      setScreen("ending");
-      return;
-    }
-    setIndex(index + 1);
+    setPending(null);
   };
 
   const chooseSacrifice = (choice: Choice, choiceIndex: number) => {
-    applyStats(choice.delta);
-    if (choiceIndex === 0) {
-      setEnding("returned");
-      setScreen("ending");
-    } else if (choiceIndex === 2 && flags.shelteredFugitive) {
-      setScreen("village");
-    } else {
-      setEnding("solidarity");
-      setScreen("ending");
-    }
+    const nextStats = applyStats(choice.delta);
+    const next: NextStep = Object.values(nextStats).some((value) => value <= 0)
+      ? "collapse"
+      : choiceIndex === 0 ? "returned" : choiceIndex === 2 ? "village" : "solidarity";
+    setPending({ title: "他把自己摆上案板", outcome: choice.outcome, delta: choice.delta, next });
+    setScreen("consequence");
   };
 
-  const buildActions = useMemo(() => [
-    { label: "开一座公仓", cost: { food: -3, people: -1 }, gain: { food: 5 }, result: "公仓开门。粮食第一次不再藏在谁家的床底。" },
-    { label: "接纳流民", cost: { food: -4 }, gain: { people: 3, hope: 1 }, result: "新来的木匠修好了门，寡妇领来了会看病的人。" },
-    { label: "办一间夜学", cost: { food: -2, people: -1 }, gain: { hope: 4 }, result: "孩子认得了账本上的字，大人也开始问每一笔粮去了哪里。" },
-    { label: "修河与暗渠", cost: { people: -2, hope: -1 }, gain: { food: 6 }, result: "冰水被引进田里。春天终于不是一句空话。" },
-  ], []);
+  const prepareVillage = (actionIndex: number) => {
+    const action = villageActions[actionIndex];
+    applyStats(action.delta);
+    setVillageNote(`${action.result} 不知什么原因，原定一个月的路程只剩三天；而第三天，就是今天。`);
+    setArmyArrived(true);
+  };
 
-  const develop = (actionIndex: number) => {
-    const action = buildActions[actionIndex];
-    const canPay = (Object.keys(action.cost) as Resource[]).every((key) => stats[key] + (action.cost[key] ?? 0) > 0);
-    if (!canPay) {
-      setVillageNote("这一步会让村子当场垮掉。先换一种办法。");
+  const faceArmy = (resist: boolean) => {
+    if (!resist) {
+      setEnding("obedient");
+      setScreen("ending");
       return;
     }
-    const delta: Partial<Stats> = {};
-    (Object.keys(resourceMeta) as Resource[]).forEach((key) => {
-      delta[key] = (action.cost[key] ?? 0) + (action.gain[key] ?? 0);
-    });
-    applyStats(delta);
-    setTiles((old) => old.map((tile, i) => i === selectedTile ? { ...tile, detail: action.result, kind: ["store", "home", "school", "water"][actionIndex] } : tile));
-    setVillageNote(action.result);
-    setTurn((old) => old + 1);
+    setScreen("flash");
   };
 
   return (
-    <main className="game-shell">
+    <main className={`game-shell ${screen === "flash" ? "white-flash" : ""}`}>
       <header className="topbar">
         <div className="brand">
           <span className="seal">方</span>
-          <div><strong>方头村</strong><small>一场关于选择的严冬</small></div>
+          <div><strong>方头村</strong><small>一场关于选择的严冬 · 1.0</small></div>
         </div>
-        {screen !== "intro" && (
+        {screen !== "intro" && screen !== "flash" && (
           <div className="stats" aria-label="当前资源">
             {(Object.keys(resourceMeta) as Resource[]).map((key) => (
               <div className={`stat stat-${key}`} key={key}>
@@ -308,19 +439,20 @@ export default function Home() {
         <section className="intro panel">
           <p className="kicker">大寒将至，县里说今年仍是太平年。</p>
           <h1>活下去，<br /><em>要付什么代价？</em></h1>
-          <p className="lead">你是方头村一户普通人。家里有十八斗粮、七口人，还有一点不太经用的幸福。每个回答都会带走某样东西。</p>
+          <p className="lead">你有十六斗粮、八口人，还有十一点不太经用的幸福。绿色消耗粮食，红色可能失去人，黄色会磨掉幸福。具体代价，要等事情发生后才知道。</p>
           <div className="legend">
-            <span className="legend-food">绿色 · 消耗粮食</span>
-            <span className="legend-people">红色 · 消耗人数</span>
-            <span className="legend-hope">黄色 · 消耗幸福</span>
+            <span className="legend-food">绿色 · 粮食代价</span>
+            <span className="legend-people">红色 · 人数代价</span>
+            <span className="legend-hope">黄色 · 幸福代价</span>
           </div>
           <button className="primary" onClick={() => setScreen("test")}>推开门，开始过冬 <span>→</span></button>
-          <p className="fineprint">有些路不是由一次选择打开，而是由你反复成为怎样的人。</p>
+          <p className="fineprint">同一扇门会被敲响很多次。第三次，也许门外已经换了人。</p>
         </section>
       )}
 
       {screen === "test" && question && (
         <section className="question-wrap">
+          <div className="cycle-strip"><span>{question.cycle}</span><small>{index + 1} / {activeQuestions.length}</small></div>
           <div className="progress-track"><span style={{ width: `${progress}%` }} /></div>
           <div className="question-grid">
             <article className="story-card">
@@ -331,19 +463,39 @@ export default function Home() {
             </article>
             <div className="choices" aria-label="可选回答">
               {question.choices.map((choice, i) => (
-                <button className={`choice choice-${statTone(choice.delta)}`} onClick={() => choose(choice)} key={choice.text}>
+                <button className={`choice choice-${tone(choice.delta)}`} onClick={() => choose(choice)} key={choice.text}>
                   <span className="choice-index">0{i + 1}</span>
-                  <span className="choice-copy"><strong>{choice.text}</strong><small>{choice.note}</small></span>
-                  <Delta delta={choice.delta} />
+                  <span className="choice-copy"><strong>{choice.text}</strong></span>
+                  <CostMarks delta={choice.delta} />
                 </button>
               ))}
-              <p className="hint">选择一旦作出，不能回头。</p>
+              <p className="hint">你只能看见代价落在哪，却不知道会有多重。</p>
             </div>
           </div>
-          <aside className="memory">
-            <span>你记得自己做过的事</span>
-            <p>{log.length ? log.join(" / ") : "雪会留下第一串脚印。"}</p>
-          </aside>
+          <aside className="memory"><span>你记得自己做过的事</span><p>{log.length ? log.join(" / ") : "雪会留下第一串脚印。"}</p></aside>
+        </section>
+      )}
+
+      {screen === "consequence" && pending && (
+        <section className="consequence panel">
+          <p className="kicker">事情随后变成这样</p>
+          <h1>{pending.title}</h1>
+          <div className="dialogue-card">
+            <span className="dialogue-mark">“</span>
+            <p>{pending.outcome}</p>
+          </div>
+          <div className="result-row">
+            <span>此事留下的痕迹</span>
+            <CostMarks delta={pending.delta} result />
+          </div>
+          {pending.item && (
+            <div className="item-acquired" role="status">
+              <span className="item-glint">获得道具</span>
+              <strong>{pending.item}</strong>
+              <p>它不会替你付出代价，但会让以后某个不存在的答案出现。</p>
+            </div>
+          )}
+          <button className="primary" onClick={continueAfterConsequence}>继续往下活 <span>→</span></button>
         </section>
       )}
 
@@ -353,15 +505,15 @@ export default function Home() {
             <article className="story-card">
               <p className="eyebrow">正月 · 无日</p>
               <h2>他把自己摆上了案板</h2>
-              <p>你一直救济的邻居失去了最后一个家人。他在自家灶前割下自己的肉，想趁还活着，把“最后一点能吃的”送给你。你推门时，他正把刀再次按下去。</p>
-              <div className="item-card"><span>道具</span><strong>通缉令背面的暗号</strong><small>“活人不是户册上的数。”</small></div>
+              <p>你一直救济的邻居失去了最后一个家人。他在灶前割下自己的肉，想趁还活着，把“最后一点能吃的”送给你。你推门时，他正把刀再次按下去。</p>
+              {flags.shelteredFugitive && <div className="item-card"><span>持有道具</span><strong>通缉令背面的暗号</strong><small>“活人不是户册上的数。”</small></div>}
             </article>
             <div className="choices">
-              {sacrificeChoices.map((choice, i) => (
-                <button className={`choice choice-${statTone(choice.delta)} ${i === 2 ? "secret-choice" : ""}`} onClick={() => chooseSacrifice(choice, i)} key={choice.text}>
+              {sacrificeChoices.filter((choice) => !choice.requiresItem || flags.shelteredFugitive).map((choice, i) => (
+                <button className={`choice choice-${tone(choice.delta)} ${choice.requiresItem ? "secret-choice" : ""}`} onClick={() => chooseSacrifice(choice, choice.requiresItem ? 2 : i)} key={choice.text}>
                   <span className="choice-index">0{i + 1}</span>
-                  <span className="choice-copy"><strong>{choice.text}</strong><small>{choice.note}</small></span>
-                  <Delta delta={choice.delta} />
+                  <span className="choice-copy"><strong>{choice.text}</strong></span>
+                  <CostMarks delta={choice.delta} />
                 </button>
               ))}
             </div>
@@ -394,42 +546,56 @@ export default function Home() {
           <div className="final-stats">
             {(Object.keys(resourceMeta) as Resource[]).map((key) => <span key={key}>{resourceMeta[key].label}<strong>{stats[key]}</strong></span>)}
           </div>
-          <button className="primary" onClick={restart}>再过一个冬天 <span>↻</span></button>
+          <button className="primary" onClick={() => resetGame(false)}>再过一个冬天 <span>↻</span></button>
         </section>
       )}
 
       {screen === "village" && (
-        <section className="village">
+        <section className="village war-room">
           <div className="village-heading">
-            <div><p className="eyebrow">方头村 · 第 {turn} 回合</p><h1>所有人都指望你。</h1></div>
-            <button className="text-button" onClick={restart}>结束本局</button>
+            <div><p className="eyebrow">方头村 · 备战</p><h1>{armyArrived ? "官兵已经到了。" : "所有人都在等你下令。"}</h1></div>
+            <div className={`countdown ${armyArrived ? "arrived" : ""}`}><span>官兵抵达</span><strong>{armyArrived ? "今日" : "三日后"}</strong></div>
           </div>
-          <div className="village-layout">
-            <div className="map" aria-label="方头村地图">
-              {tiles.map((tile, i) => (
-                <button key={`${tile.name}-${i}`} onClick={() => setSelectedTile(i)} className={`tile tile-${tile.kind} ${selectedTile === i ? "selected" : ""}`}>
-                  <span className="tile-mark">{tile.kind === "field" ? "≋" : tile.kind === "water" ? "≈" : tile.kind === "road" ? "↗" : "■"}</span>
-                  <strong>{tile.name}</strong>
-                </button>
-              ))}
+          <div className="war-layout">
+            <div className="village-map">
+              <div className="watch-line">官道</div>
+              <div className="village-core"><span>方头村</span><strong>{stats.people} 口人</strong></div>
+              <div className="army-line">{armyArrived ? "旌旗已越过山口" : "远处暂时没有烟尘"}</div>
             </div>
             <aside className="command">
-              <p className="eyebrow">正在查看</p>
-              <h2>{tiles[selectedTile].name}</h2>
-              <p className="tile-detail">{tiles[selectedTile].detail}</p>
-              <div className="action-list">
-                {buildActions.map((action, i) => (
-                  <button onClick={() => develop(i)} key={action.label}>
-                    <strong>{action.label}</strong>
-                    <Delta delta={action.cost} />
-                  </button>
-                ))}
-              </div>
-              <p className="village-note">{villageNote}</p>
+              {!armyArrived ? <>
+                <p className="eyebrow">下第一道命令</p>
+                <p className="tile-detail">{villageNote}</p>
+                <div className="action-list">
+                  {villageActions.map((action, i) => (
+                    <button onClick={() => prepareVillage(i)} key={action.label}>
+                      <strong>{action.label}</strong><CostMarks delta={action.delta} />
+                    </button>
+                  ))}
+                </div>
+              </> : <>
+                <p className="eyebrow danger">没有下一道命令了</p>
+                <h2>马蹄声停在村口</h2>
+                <p className="tile-detail">{villageNote}</p>
+                <div className="final-choice">
+                  <button className="submit-army" onClick={() => faceArmy(false)}><strong>带领村民归顺</strong><small>交出名单、粮食与武器，求一条活路</small></button>
+                  <button className="resist-army" onClick={() => faceArmy(true)}><strong>带领村民反抗</strong><small>不问代价，敲响最后一声锣</small></button>
+                </div>
+              </>}
             </aside>
           </div>
         </section>
       )}
+
+      {screen === "flash" && (
+        <section className="flash-screen">
+          <p>你举起手时，天地只剩一整片白。</p>
+          <h1>第一天</h1>
+          <span>门外有人敲门。里正说，只是来借一杆秤。</span>
+          <button onClick={() => resetGame(true)}>再次睁开眼</button>
+        </section>
+      )}
+
       <footer><span>方头村志 · 冬卷</span><span>你看见的是数值，失去的是人。</span></footer>
     </main>
   );
