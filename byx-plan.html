@@ -2,175 +2,42 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-<meta name="theme-color" content="#f7f7fb" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#f6f4f0" />
 <title>鲍宇璇第一周计划</title>
 <style>
-:root{
-  --bg:#f5f5f7;
-  --card:rgba(255,255,255,.94);
-  --text:#111114;
-  --sub:#6e6e73;
-  --line:#e7e7ec;
-  --pink:#f09fc5;
-  --pink2:#fde8f2;
-  --purple:#b49ae2;
-  --green:#34c759;
-  --yellow:#ffcc00;
-  --blue:#007aff;
-  --shadow:0 10px 30px rgba(0,0,0,.06);
-}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{background:var(--bg)}
-body{
-  margin:0;color:var(--text);
-  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif;
-  background:
-    radial-gradient(circle at 88% 2%,rgba(240,159,197,.23),transparent 26%),
-    radial-gradient(circle at 8% 10%,rgba(180,154,226,.16),transparent 22%),
-    var(--bg);
-  min-height:100vh;
-}
-.app{
-  max-width:720px;margin:0 auto;
-  padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 36px);
-}
-.topbar{display:flex;justify-content:space-between;align-items:center;padding:6px 2px 14px}
-.kicker{font-size:13px;color:var(--sub);font-weight:650}
-h1{font-size:30px;line-height:1.14;margin:4px 0 5px;letter-spacing:-.7px}
-.subtitle{font-size:14px;color:var(--sub)}
-.avatar{
-  width:48px;height:48px;border-radius:16px;display:grid;place-items:center;
-  background:linear-gradient(145deg,var(--pink2),#fff);
-  border:1px solid #f1d4e3;box-shadow:var(--shadow);font-size:24px;
-}
-.hero,.card{
-  background:var(--card);border:1px solid rgba(255,255,255,.9);
-  box-shadow:var(--shadow);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-}
-.hero{border-radius:24px;padding:18px;margin-bottom:12px}
-.goal{
-  font-size:15px;font-weight:800;padding:11px 13px;border-radius:15px;
-  background:linear-gradient(90deg,var(--pink2),#f6efff)
-}
-.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
-.metric{background:#f8f8fa;border-radius:14px;padding:10px;text-align:center}
-.metric b{display:block;font-size:17px}
-.metric span{font-size:11px;color:var(--sub)}
-.progress-wrap{margin-top:14px}
-.progress-head{display:flex;justify-content:space-between;font-size:13px;margin-bottom:7px;color:var(--sub)}
-.progress{height:10px;background:#ececf1;border-radius:999px;overflow:hidden}
-.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--purple));transition:.25s}
-.segment{
-  position:sticky;top:calc(env(safe-area-inset-top) + 8px);z-index:5;
-  display:flex;gap:4px;background:rgba(235,235,240,.88);padding:4px;border-radius:13px;margin:12px 0;
-  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)
-}
-.segment button{
-  flex:1;border:0;background:transparent;color:var(--sub);padding:8px 4px;
-  border-radius:10px;font-size:13px;font-weight:750
-}
-.segment button.active{background:#fff;color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.08)}
-.card{border-radius:20px;padding:16px;margin-bottom:12px}
-.hidden{display:none!important}
-.day-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.day-name{font-size:22px;font-weight:850}
-.day-type{font-size:12px;font-weight:800;padding:5px 9px;border-radius:999px;background:#f3eefb;color:#765e9e}
-.day-type.rest{background:#eef8f1;color:#3a8452}
-.today{font-size:11px;color:var(--blue);font-weight:800;margin-left:6px}
-.task{
-  display:flex;gap:11px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line)
-}
-.task:first-of-type{border-top:0}
-.check{
-  appearance:none;-webkit-appearance:none;width:23px;height:23px;border-radius:8px;
-  border:1.5px solid #c9c9cf;background:#fff;flex:0 0 23px;margin:1px 0 0;
-}
-.check:checked{background:var(--green);border-color:var(--green)}
-.check:checked:after{content:"✓";display:grid;place-items:center;color:#fff;font-size:16px;font-weight:900}
-.task-title{font-size:15px;font-weight:760}
-.task-sub{font-size:12px;color:var(--sub);margin-top:2px}
-.logbox{
-  margin-top:12px;padding:12px;border-radius:16px;background:#faf8fc;border:1px solid #eee8f2
-}
-.log-title{font-size:14px;font-weight:850;margin-bottom:9px}
-.field{margin-top:10px}
-.label{display:block;font-size:12px;color:var(--sub);font-weight:700;margin-bottom:6px}
-.weight-row{display:flex;gap:8px;align-items:center}
-input[type="number"],input[type="text"]{
-  width:100%;border:1px solid #dcdce3;background:#fff;border-radius:12px;
-  padding:11px 12px;font-size:16px;color:var(--text);outline:none;
-}
-.unit{font-size:13px;color:var(--sub);white-space:nowrap}
-.options{display:flex;flex-wrap:wrap;gap:7px}
-.choice{
-  border:1px solid #dcdce3;background:#fff;color:#444;border-radius:999px;
-  padding:8px 11px;font-size:13px;font-weight:700;
-}
-.choice.selected{
-  color:#8c3f67;border-color:#efb7d1;background:#fff0f7;
-  box-shadow:0 2px 8px rgba(240,159,197,.14)
-}
-.beauty{
-  margin-top:10px;padding:10px 12px;border-radius:13px;font-size:13px;font-weight:750;
-  background:linear-gradient(90deg,#fff4f9,#f8f2ff);color:#7b4966;min-height:41px;
-  display:flex;align-items:center
-}
-.summary{
-  margin-top:10px;font-size:12px;color:var(--sub);line-height:1.55
-}
-.section-title{font-size:18px;font-weight:850;margin:0 0 11px}
-.exercise{padding:12px 0;border-top:1px solid var(--line)}
-.exercise:first-of-type{border-top:0}
-.exercise b{display:block;font-size:15px}
-.exercise span{font-size:12px;color:var(--sub)}
-.pill{display:inline-block;margin-top:6px;margin-right:5px;padding:4px 8px;border-radius:999px;background:#f4f4f8;font-size:11px;color:#555}
-.rules{display:grid;gap:8px}
-.rule{background:#f8f8fa;border-radius:14px;padding:11px 12px;font-size:13px}
-.rule b{display:block;margin-bottom:2px}
-.tip{margin-top:10px;padding:11px 12px;border-radius:14px;background:#fff8df;color:#6f5b15;font-size:12px}
-.note{color:var(--sub);font-size:12px;line-height:1.6}
-.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.btn{
-  width:100%;border:0;border-radius:13px;padding:11px;font-size:13px;font-weight:800;
-}
-.btn.secondary{background:#f1f1f4;color:#555}
-.btn.primary{background:linear-gradient(90deg,var(--pink),var(--purple));color:#fff}
-.footer{text-align:center;color:#8e8e93;font-size:11px;padding:16px 6px}
+:root{--bg:#f6f4f0;--card:#fff;--text:#252222;--sub:#736b68;--line:#e6dfdb;--pink:#a8234d;--purple:#a8234d;--green:#31674f;--blue:#a8234d;--accent:#a8234d;--soft:#f9e9ee}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{background:var(--bg);scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 -apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #bc6582;outline-offset:3px}button{touch-action:manipulation}::selection{background:#edb9cc}.app{max-width:1100px;margin:auto;padding:calc(env(safe-area-inset-top) + 28px) 32px calc(env(safe-area-inset-bottom) + 36px)}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding-bottom:20px;border-bottom:1px solid var(--line);gap:16px}.kicker{font-size:12px;letter-spacing:3px;font-weight:750;color:var(--accent)}h1{font-family:Georgia,'Songti SC','SimSun',serif;font-size:30px;line-height:1.3;margin:6px 0 0;font-weight:650;letter-spacing:1px}.subtitle{font-size:14px;color:var(--sub);margin-top:5px}.avatar{font:italic 42px Georgia,serif;color:var(--accent);border-left:1px solid var(--line);padding-left:24px}.avatar span{font:11px/1 sans-serif;letter-spacing:2px;display:block;margin-top:8px}
+.hero{display:grid;grid-template-columns:1.1fr 1fr;gap:36px;padding:25px 0 22px;margin-bottom:8px}.goal{font-size:14px;color:var(--sub);margin-bottom:9px}.hero-title{font-family:Georgia,'Songti SC','SimSun',serif;font-size:clamp(25px,3vw,38px);line-height:1.35;margin:0 0 10px;letter-spacing:-1px}.hero-title em{color:var(--accent);font-style:normal}.intro-note{font-size:14px;color:var(--sub);margin:0;max-width:30em}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.metric{padding:8px 10px;border-left:1px solid var(--line)}.metric b{display:block;font-size:34px;line-height:1.3;letter-spacing:-1px;font-weight:500;font-variant-numeric:tabular-nums}.metric span{font-size:12px;color:var(--sub)}.progress-wrap{margin-top:20px}.progress-head{display:flex;justify-content:space-between;font-size:14px;margin-bottom:8px;color:var(--sub)}.progress{height:5px;background:#e4ded9;border-radius:9px;overflow:hidden}.progress i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.segment{display:flex;gap:28px;border-bottom:1px solid var(--line);margin:12px 0 22px}.segment button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 0;color:var(--sub);font-size:15px;min-height:46px}.segment button.active{border-color:var(--accent);color:var(--accent);font-weight:750}.hidden{display:none!important}
+.week-navigation{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:20px}.day-select{border:1px solid var(--line);background:transparent;border-radius:14px;padding:12px 5px;min-height:85px;color:var(--sub);position:relative}.day-select .weekday{font-size:14px;display:block}.day-select b{font:28px/1.3 Georgia,serif;color:var(--text)}.day-select small{display:block;font-size:12px}.day-select.active{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 7px 18px #a8234d24}.day-select.active b{color:#fff}.day-select .day-dot{position:absolute;right:8px;top:6px;font-size:12px}.work-area{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:start}.day-card{display:none}.day-card.is-selected{display:block}.card{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:24px;margin-bottom:20px}.day-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}.day-name{font-size:24px;font-weight:700}.day-name .today{font-size:12px;margin-left:8px;color:var(--accent);font-weight:500}.day-type{font-size:13px;border:1px solid #ecc3d1;color:var(--accent);border-radius:30px;padding:4px 12px;background:var(--soft)}.day-type.rest{background:#eaf2ed;border-color:#c7dbd0;color:var(--green)}.task{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer;min-height:52px}.task-title{font-size:16px}.task:has(input:checked) .task-title{color:var(--green)}.check{appearance:none;-webkit-appearance:none;margin:0;width:24px;height:24px;flex:0 0 24px;border:1.5px solid #bdb3af;border-radius:50%;background:#fff;display:grid;place-items:center}.check:checked{background:var(--green);border-color:var(--green)}.check:checked:after{content:'✓';color:white;font-size:16px;font-weight:bold}.logbox{margin-top:25px;padding-top:22px;border-top:1px solid var(--line)}.log-title{font-size:18px;font-weight:750;display:flex;justify-content:space-between}.log-title:after{content:'DAILY LOG';font-size:11px;letter-spacing:2px;color:#938480;font-weight:500}.field{margin-top:19px}.label{display:block;font-size:14px;color:var(--sub);margin-bottom:9px}.weight-row{display:flex;align-items:center;gap:12px}.weight-row input{max-width:210px}.unit{font-size:14px;color:var(--sub)}input[type=number],input[type=text]{width:100%;border:1px solid var(--line);border-radius:10px;background:#faf9f7;padding:12px;font-size:18px;color:var(--text)}.options{display:flex;gap:8px;flex-wrap:wrap}.choice{font-size:14px;background:#fff;border:1px solid var(--line);border-radius:9px;min-height:43px;padding:8px 12px;color:#625852}.choice.selected{background:var(--soft);color:var(--accent);border-color:var(--accent);font-weight:650}.beauty{border-left:3px solid var(--accent);background:#faf3f5;color:#77394e;padding:14px 16px;margin-top:24px;font-size:15px;line-height:1.8;min-height:65px}.summary{font-size:12px;line-height:1.8;color:var(--sub);margin-top:12px}
+.coach{position:sticky;top:20px;background:#33272d;color:#fff;border-radius:20px;padding:24px;overflow:hidden}.eyebrow{font-size:12px;letter-spacing:2px;color:#dab3c1;display:flex;justify-content:space-between}.coach h2{font:30px/1.3 Georgia,'Songti SC',serif;margin:12px 0 18px}.tone-switch{display:flex;background:#ffffff0c;border:1px solid #68505c;border-radius:9px;padding:3px;gap:3px}.tone-switch button{flex:1;background:none;border:0;color:#e1cbd4;font-size:14px;padding:8px 4px;min-height:42px;border-radius:6px}.tone-switch button.active{background:#fae9ee;color:#7c2140}.quote-mark{font:64px/1 Georgia,serif;color:#bd6c89;margin-top:24px;height:36px}.coach blockquote{margin:8px 0 18px;font-family:'Songti SC',Georgia,serif;font-size:23px;line-height:1.6;min-height:110px}.coach .quote-context{font-size:12px;color:#d6b9c5;display:block;margin-top:20px}.quote-next{border:0;border-top:1px solid #68505c;color:#ffe2eb;background:transparent;width:100%;text-align:left;padding:15px 0 0;font-size:14px;display:flex;justify-content:space-between}.coach-foot{font-size:12px;line-height:1.7;color:#bca9b1;margin:16px 0 0}.day-progress{display:flex;justify-content:space-between;border-top:1px solid #68505c;padding-top:16px;margin-top:22px;font-size:14px}.day-progress b{font-weight:500;color:#fff}.section-title{font-size:23px;font-weight:700;margin-bottom:18px}.exercise{border-top:1px solid var(--line);padding:17px 0}.exercise b{display:block;font-size:17px;margin-bottom:6px}.exercise span{font-size:15px;color:var(--sub)}.pill{display:inline-block;font-size:12px;color:var(--accent);background:var(--soft);border-radius:5px;padding:2px 8px;margin:8px 5px 0 0;font-style:normal}.tip{background:#f8f0dc;color:#775d20;padding:15px;border-radius:12px;font-size:14px;line-height:1.8;margin-top:12px}.rules{display:grid;grid-template-columns:1fr 1fr;gap:12px}.rule{background:#f8f6f3;border-radius:12px;padding:17px;font-size:15px}.rule b{display:block;color:var(--accent);margin-bottom:7px}.note{font-size:15px;color:var(--sub);line-height:1.8}.actions{display:flex;justify-content:flex-end;gap:12px;border-top:1px solid var(--line);padding-top:22px}.btn{border:1px solid var(--line);border-radius:10px;min-height:46px;padding:11px 20px;font-size:14px;font-weight:600;background:none;color:var(--sub)}.btn.primary{background:var(--accent);color:white;border-color:var(--accent)}.footer{font-size:12px;color:var(--sub);text-align:center;padding:22px 0 0}.save-status{font-size:12px;color:var(--green);margin:12px 0 0}.quote-refresh{float:right;background:none;border:0;color:var(--accent);font-size:13px;min-height:40px}.training-banner{border-left:3px solid var(--accent);padding:10px 16px;margin-bottom:20px;color:var(--accent);font-size:15px}button,input{max-width:100%}
+@media(max-width:760px){.app{padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 25px)}.topbar{padding-bottom:16px}h1{font-size:26px}.avatar{font-size:34px;padding-left:15px}.subtitle{font-size:12px}.hero{grid-template-columns:1fr;gap:20px;padding:20px 0 10px}.hero-title{font-size:28px}.intro-note{display:none}.goal{font-size:12px}.metric{padding:0 12px}.metric b{font-size:30px}.progress-wrap{margin-top:15px}.segment{margin-bottom:18px;gap:26px}.week-navigation{gap:5px;margin-bottom:15px}.day-select{padding:10px 1px;min-height:80px;border-radius:12px}.day-select b{font-size:24px}.day-select .weekday{font-size:12px}.day-select small{font-size:12px}.work-area{grid-template-columns:1fr;gap:0}.coach{position:static;margin-bottom:20px;padding:20px;grid-row:2}.coach h2{font-size:25px;margin-bottom:12px}.coach blockquote{font-size:23px;min-height:0}.card{padding:20px;border-radius:18px}.day-head{margin-bottom:14px}.rules{grid-template-columns:1fr}.actions{justify-content:stretch}.actions button{flex:1;padding:11px 8px}.day-dot{right:3px!important}.coach-foot{margin-top:12px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 </style>
 </head>
 <body>
 <div class="app">
-  <div class="topbar">
-    <div>
-      <div class="kicker">WEEK 01 · 变美执行中</div>
-      <h1>还想当丑男？还不变美？</h1>
-      <div class="subtitle">鲍宇璇第一周计划 · 今天不动，明天还是昨天那个样子。</div>
-    </div>
-    <div class="avatar">🎀</div>
-  </div>
-
+  <header class="topbar">
+    <div><div class="kicker">BECOMING · 私人训练手账</div><h1>鲍宇璇的变美计划</h1><div class="subtitle">认真生活，也认真喜欢自己。</div></div>
+    <div class="avatar">01<span>WEEK</span></div>
+  </header>
   <section class="hero">
-    <div class="goal">本周任务：腰再细一点，臀再翘一点，腿再好看一点。别光想，去做。</div>
-    <div class="metrics">
-      <div class="metric"><b id="latestWeight">86.5</b><span>最近体重 kg</span></div>
-      <div class="metric"><b>75</b><span>长期目标 kg</span></div>
-      <div class="metric"><b id="beautyScore">0</b><span>本周漂亮值</span></div>
-    </div>
-    <div style="margin-top:12px;padding:12px 14px;border-radius:15px;background:#111;color:#fff;font-size:14px;font-weight:800;line-height:1.5;">别等“状态好了再开始”。状态这种东西最会骗人。今天完成一点，就比昨天那个只会想的自己强。</div>
-    <div class="progress-wrap">
-      <div class="progress-head"><span>本周完成度</span><span id="progressText">0%</span></div>
-      <div class="progress"><i id="progressBar"></i></div>
+    <div><div class="goal">第一周 / 建立节奏</div><h2 class="hero-title">别只想变好看。<br><em>今天，留一点行动。</em></h2><p class="intro-note">把期待拆成一餐、一次训练、一个好觉。每个小小的勾，都是你向自己靠近的证据。</p></div>
+    <div><div class="metrics"><div class="metric"><b id="latestWeight">—</b><span>本周最近记录 · kg</span></div><div class="metric"><b id="beautyScore">0</b><span>本周行动积分</span></div><div class="metric"><b id="doneCount">0/27</b><span>已完成事项</span></div></div>
+      <div class="progress-wrap"><div class="progress-head"><span>每一步都算数</span><span id="progressText">0%</span></div><div class="progress"><i id="progressBar"></i></div></div>
     </div>
   </section>
-
   <div class="segment">
     <button class="active" data-view="week">每日打卡</button>
     <button data-view="training">训练动作</button>
     <button data-view="rules">饮食规则</button>
   </div>
 
-  <div id="view-week"></div>
+  <div id="week-surface"><nav class="week-navigation" aria-label="选择星期" id="dayNav"></nav><div class="work-area"><div id="view-week"></div>
+<aside class="coach"><div class="eyebrow"><span>给今天的你</span><span>✦</span></div><h2>一句话，推你一把。</h2><div class="tone-switch" aria-label="激励语气"><button id="tone-soft" type="button">温柔鼓励</button><button id="tone-sharp" type="button">嘴硬督促</button></div><div class="quote-mark">“</div><blockquote id="coachQuote" aria-live="polite"></blockquote><button class="quote-next" id="nextQuote" type="button"><span>再来一句</span><span>↗</span></button><div class="day-progress"><span id="coachDay">今日行动</span><b id="coachDone">0 / 4</b></div><p class="coach-foot">积分记录的是选择，不是外貌评分。休息也是计划的一部分。</p></aside>
+</div></div>
 
   <div id="view-training" class="hidden">
     <section class="card">
@@ -205,10 +72,10 @@ input[type="number"],input[type="text"]{
   </div>
 
   <div class="actions">
-    <button class="btn secondary" id="resetBtn">清空本周</button>
+    <button class="btn secondary" id="resetBtn">重置本周</button>
     <button class="btn primary" id="exportBtn">复制本周记录</button>
   </div>
-  <div class="footer">记录只保存在当前浏览器本地 · 微信清缓存后可能丢失</div>
+  <div class="footer">WEEK 01 · 不赶路，也不停步。<br>记录保存在当前浏览器 · 建议定期复制备份</div>
 </div>
 
 <script>
@@ -248,14 +115,14 @@ week.innerHTML=days.map((d,i)=>`
   <div class="logbox">
     <div class="log-title">今日记录</div>
     <div class="field">
-      <span class="label">体重</span>
-      <div class="weight-row"><input class="weight" type="number" inputmode="decimal" step="0.1" placeholder="例如 86.2" data-day="${d.key}"><span class="unit">kg</span></div>
+      <label class="label" for="weight_${d.key}">体重 · 可选，按自己的节奏记</label>
+      <div class="weight-row"><input class="weight" id="weight_${d.key}" type="number" min="20" max="350" inputmode="decimal" step="0.1" placeholder="例如 86.2" data-day="${d.key}"><span class="unit">kg</span></div>
     </div>
     <div class="field"><span class="label">午餐</span>${choiceButtons(d.key,'lunch',lunchOpts)}</div>
     <div class="field"><span class="label">晚餐吃没吃</span>${choiceButtons(d.key,'dinner',dinnerOpts)}</div>
     <div class="field"><span class="label">饮料</span>${choiceButtons(d.key,'drink',drinkOpts)}</div>
     <div class="field"><span class="label">零食</span>${choiceButtons(d.key,'snack',snackOpts)}</div>
-    <div class="beauty" id="beauty_${d.key}">今天到底有没有认真变美？选完再说。</div>
+    <div class="beauty" id="beauty_${d.key}">每一条真实记录，都比空白更有用。</div>
     <div class="summary" id="summary_${d.key}"></div>
   </div>
 </section>`).join('');
@@ -326,7 +193,9 @@ function updateAll(){
   const beauty=days.reduce((a,d)=>a+dayScore(d.key),0);
   document.getElementById('beautyScore').textContent=beauty;
   const weights=days.map(d=>parseFloat(localStorage.getItem('byx2_weight_'+d.key))).filter(n=>!Number.isNaN(n));
-  document.getElementById('latestWeight').textContent=weights.length?weights[weights.length-1].toFixed(1):'86.5';
+  document.getElementById('latestWeight').textContent=weights.length?weights[weights.length-1].toFixed(1):'—';
+  document.getElementById('doneCount').textContent=done+'/'+total;
+  if(typeof refreshCoach==='function' && window.redesignReady) refreshCoach();
 }
 updateAll();
 
@@ -334,7 +203,7 @@ document.querySelectorAll('.segment button').forEach(btn=>{
   btn.addEventListener('click',()=>{
     document.querySelectorAll('.segment button').forEach(b=>b.classList.remove('active'));
     btn.classList.add('active');
-    ['week','training','rules'].forEach(v=>document.getElementById('view-'+v).classList.toggle('hidden',v!==btn.dataset.view));
+    ['week','training','rules'].forEach(v=>document.getElementById(v==='week'?'week-surface':'view-'+v).classList.toggle('hidden',v!==btn.dataset.view));
   });
 });
 document.getElementById('resetBtn').addEventListener('click',()=>{
@@ -353,6 +222,83 @@ document.getElementById('exportBtn').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText(text);alert('本周记录已复制');}
   catch(e){prompt('长按复制下面内容：',text);}
 });
+</script>
+<script>
+// The previous byx2_ keys deliberately remain unchanged.
+const messages = {
+  soft: {
+    start: ['今天不用一口气变得很厉害，先完成最小的一件事。','你愿意回来记录，就已经给了今天一个新的开始。','不必等到很有动力。你可以带着一点犹豫，先迈一步。','变美不是赶作业，慢一点也可以认真。','今天的你，不需要先证明什么才值得被照顾。','把注意力从“还有多远”，挪到“现在能做什么”。'],
+    progress: ['已经开始的你，比想象中更有力量。剩下的，一件一件来。','别因为还有没完成的，就忽略已经做好的。','今天有行动，就不是原地踏步。','不完美的执行，也能积累出扎实的改变。','你正在把“我想要”变成“我正在做”。','这一点进步很小，但它确实属于你。'],
+    done: ['今天的承诺，你一件件兑现了。现在安心休息。','把这份认真收好，明天不用从怀疑自己开始。','今天可以给自己一个很笃定的肯定：我做到了。','完成之后不必再加码，照顾好恢复，也是对努力负责。','漂亮的不是这个数字，是你说到做到的样子。','你没有辜负今天。接下来，好好吃饭，好好睡觉。'],
+    train: ['每一次稳稳的动作，都在帮你建立对身体的信任。','今天把动作做扎实，就是很好的训练。','力量可以慢慢长，你不用急着证明自己。','不用和旁边的人比重量，今天专心感受自己的节奏。','给训练一点耐心，也给恢复留一点空间。','把注意力放在这一组、这一次。你正在认真照顾自己。'],
+    cardio: ['走起来的时候，也把脑子里的催促轻轻放下。','今天的步伐不必很快，舒服地完成就很好。','呼吸、脚步、节奏。先回到身体里。','这一段路不需要观众，你自己知道就够了。','去走一会儿，让今天多一点属于自己的时间。','能持续的节奏，值得你温柔地坚持。'],
+    rest: ['今天按计划休息，也是在认真完成计划。','你不需要每天耗尽自己，才算努力。','允许身体缓一缓，明天的行动才有余地。','今天的任务，是把自己照顾好。','没有正式训练的一天，也可以过得很扎实。','好好休息不是退步，是给下一次出发留力气。'],
+    balanced: ['认真吃好一餐，也是对自己的投资。','你没有靠苛刻换取安心，这份稳定很珍贵。','正常吃饭、认真生活，本来就可以一起发生。','这一餐有照顾到自己，记住这种踏实的感觉。','不用把每顿饭都吃成考试。今天这样就很好。','有滋有味地吃饭，也有条不紊地向前。'],
+    social: ['一顿聚餐不会定义你，下一餐照常就好。','生活里可以有喜欢的食物，也可以有长期的方向。','真实记录就很好，不用对这一餐作出道歉。','你不需要通过少吃一顿，来补偿上一顿。','享受过这一餐，接着过好今天。','这是一份记录，不是一张判决书。'],
+    fuel: ['今天也值得被好好喂饱，不需要用挨饿证明决心。','如果肚子饿了，先照顾身体，计划可以温柔一点。','只有水煮菜可能不够，下一餐记得照顾到蛋白质和主食。','不用和饥饿较劲，吃饭本来就是照顾自己。','记录了“没吃”也没关系，接下来别忽略身体的需要。','真正想陪你走很远的计划，会给吃饭留位置。']
+  },
+  sharp: {
+    start: ['收藏夹练不出臀腿。今天先把一个勾打上。','计划已经替你写好了，执行这部分可不能外包。','别再给“明天开始”续费了，今天就用起来。','你和理想状态之间，暂时不缺攻略，缺一次行动。','今天的任务没有“再研究一下”。挑一件，开做。','别让这份计划，也变成手机里一位安静的住客。'],
+    progress: ['开头不错，别把“做了一点”当作提前下班的通知。','已经有进度了，剩下的别全交给明天收拾。','行动都开始了，就别忙着给自己找退出理由。','别急着截图宣布自律，先把手头这件做完。','想象中的你很努力，现在让现实中的你跟上。','进度是真的，借口也挺熟练。今天让前者多赢一点。'],
+    done: ['行，今天有凭有据地争气了。可以收工。','今天没让计划独自努力，算你说到做到。','这回不是嘴上很忙，是真的干完了。','该夸就夸：今天你把“想变好看”落实了。','完成了就休息，别突然给自己加一场苦情戏。','今天可以得意一下。明天继续，别把一次胜利办成退休典礼。'],
+    train: ['重量不是面子，动作稳才是本事。','别在器械旁边酝酿半小时，热身好了就开始。','想练得漂亮，先把动作做漂亮。','训练不是演给别人看的，少点比较，多点专心。','别只记得拍训练照，今天的组数也得有着落。','认真做这一组。脑内变美大片，等休息时再放。'],
+    cardio: ['手机都走了几万次滑动了，你的脚也该有点戏份。','鞋已经有了，路也在。现在缺的是你出门。','别把坡度走，拖成原地想。','这一段路不长，别给借口修得那么长。','少刷一会儿“怎么开始”，多走一会儿就开始了。','今天不要求你飞，只要求你动起来。'],
+    rest: ['休息日就认真休息，别偷偷加练给自己颁苦劳奖。','计划里写了休息，听话这件事今天也适用。','今天别卷组数了，把睡觉和吃饭卷明白。','休息不是摆烂许可证，也不是加练邀请函。','别把疲惫当勋章，恢复好了再来显本事。','今天的自律是收住手，别拿乱加码冒充认真。'],
+    balanced: ['这才像话。好好吃饭，不用演“我靠挨饿变美”。','一餐安排明白了，比研究十种神奇方法实在。','吃得正常也算进度，别把简单的事搞成极限挑战。','今天这餐挺靠谱，继续保持，别急着奖励自己三天摆烂。','自律不是把饭碗撤走，是把选择做明白。','别小看这一餐。稳定，比突然发狠更难装出来。'],
+    social: ['聚餐结束了就结束了，别顺便给整周放假。','一顿吃得开心，不用罚自己饿肚子。下一顿照常。','记录可以诚实，复盘别演成审判大会。','吃过就翻篇，别拿“反正已经吃了”当续杯理由。','生活允许聚餐，不需要附赠三天自暴自弃。','今天这餐不是结局，别急着给计划写讣告。'],
+    fuel: ['靠不吃饭刷自律分？这里不认这套。','想练得有劲，先别在吃饭这件事上省材料。','只有菜还不够，别把自己养成一只委屈的兔子。','饿着不是完成隐藏任务，别给自己乱加难度。','你要的是能坚持的生活，不是一天的苦行表演。','该吃饭就吃饭，别让身体替你的急性子买单。']
+  }
+};
+let selectedDay = dayIndex();
+let tone = localStorage.getItem('byx_ui_tone') || 'sharp';
+if(!messages[tone]) tone='sharp';
+let quoteStep=0;
+const nav=document.getElementById('dayNav');
+nav.innerHTML=days.map((d,i)=>`<button class="day-select" type="button" data-index="${i}" aria-label="${d.name}，${d.type}"><span class="weekday">${d.name}</span><b>0${i+1}</b><small>${d.tag==='train'?'力量':d.tag==='rest'?'休息':'有氧'}</small><span class="day-dot" id="dot_${d.key}"></span></button>`).join('');
+const countDone=day=>checks.filter(c=>c.dataset.id.startsWith(day+'_')&&c.checked).length;
+function contextFor(day){
+  const d=days.find(x=>x.key===day),n=countDone(day);
+  const dinner=getVal(day,'dinner'),lunch=getVal(day,'lunch');
+  if(dinner==='没吃'||dinner==='只吃水煮菜'||lunch==='没吃') return 'fuel';
+  if(dinner==='外卖/聚餐'||lunch==='外卖偏油') return 'social';
+  if(n===d.tasks.length) return 'done';
+  if(n>0) return 'progress';
+  if(dinner==='正常晚餐'||dinner==='水煮菜+蛋白质') return 'balanced';
+  return d.tag==='rest'?'rest':d.tag==='train'?'train':'cardio';
+}
+function pickMessage(day,context,offset=0){
+  const bank=messages[tone][context];
+  const seed=days.findIndex(d=>d.key===day)*3+new Date().getDate()+quoteStep+offset;
+  return bank[seed%bank.length];
+}
+// Replace the original fixed dinner replies with contextual, selectable voices.
+beautyText=function(day){return pickMessage(day,contextFor(day),2)};
+function refreshCoach(){
+  const day=days[selectedDay],done=countDone(day.key);
+  let ctx=contextFor(day.key);
+  if(done===0&&!['fuel','social','rest','balanced'].includes(ctx)&&quoteStep%2===1) ctx='start';
+  document.getElementById('coachQuote').textContent=pickMessage(day.key,ctx);
+  document.getElementById('coachDay').textContent=day.name+' · 已完成';
+  document.getElementById('coachDone').textContent=done+' / '+day.tasks.length;
+  nav.querySelectorAll('button').forEach((b,i)=>{
+    b.classList.toggle('active',i===selectedDay);b.setAttribute('aria-pressed',String(i===selectedDay));
+    const n=countDone(days[i].key);document.getElementById('dot_'+days[i].key).textContent=n===days[i].tasks.length?'✓':n>0?'·':'';
+  });
+  document.querySelectorAll('.day-card').forEach((c,i)=>c.classList.toggle('is-selected',i===selectedDay));
+  ['soft','sharp'].forEach(t=>{const b=document.getElementById('tone-'+t);b.classList.toggle('active',t===tone);b.setAttribute('aria-pressed',String(t===tone));});
+}
+nav.querySelectorAll('button').forEach((b,i)=>b.addEventListener('click',()=>{selectedDay=i;quoteStep=0;updateAll()}));
+['soft','sharp'].forEach(t=>document.getElementById('tone-'+t).addEventListener('click',()=>{tone=t;localStorage.setItem('byx_ui_tone',t);quoteStep=0;updateAll()}));
+document.getElementById('nextQuote').addEventListener('click',()=>{quoteStep++;updateAll()});
+document.querySelectorAll('.choice').forEach(b=>{
+  b.setAttribute('aria-pressed',String(b.classList.contains('selected')));
+  b.addEventListener('click',()=>{
+    document.querySelectorAll(`.choice[data-day="${b.dataset.day}"][data-group="${b.dataset.group}"]`).forEach(c=>c.setAttribute('aria-pressed',String(c.classList.contains('selected'))));
+  });
+});
+window.redesignReady=true;
+updateAll();
+
 </script>
 </body>
 </html>
